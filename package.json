@@ -12,6 +12,8 @@
     "docs:preview": "pnpm -C docs run preview",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "test": "pnpm -r test",
     "test:types": "tsc --noEmit",
     "release": "bumpp -r"
@@ -24,6 +26,7 @@
     "bumpp": "^12.3.0",
     "eslint": "^10.12.0",
     "eslint-flat-config-utils": "^3.2.0",
+    "oxfmt": "^0.80.0",
     "tsdown": "^0.23.0",
     "typescript": "^6.0.3",
     "vite": "^8.3.3",

@@ -199,13 +199,13 @@ The `--delimiter` value must be the actual delimiter character. In bash/zsh, use
 
 ::: code-group
 
-```yaml [Tab]
+```toon [Tab]
 items[2	]{id	name	qty	price}:
   A1	Widget	2	9.99
   B2	Gadget	1	14.5
 ```
 
-```yaml [Comma (default)]
+```toon [Comma (default)]
 items[2]{id,name,qty,price}:
   A1,Widget,2,9.99
   B2,Gadget,1,14.5

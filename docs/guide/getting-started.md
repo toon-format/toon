@@ -30,6 +30,7 @@ forecast[3]{day,temp{min,max},condition,rainChance}:
 
 The same data as JSON – ~117 tokens against TOON's ~66:
 
+<!-- oxfmt-ignore -->
 ```json
 {
   "location": {

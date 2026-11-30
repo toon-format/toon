@@ -35,6 +35,7 @@ Think of it as a translation layer: use JSON programmatically, and encode it as 
 
 **LLM tokens cost money** – and JSON spends a lot of them on structure. A weather forecast in TOON:
 
+<!-- oxfmt-ignore -->
 ```yaml
 location:
   city: Berlin
@@ -49,6 +50,7 @@ forecast[3]{day,temp{min,max},condition,rainChance}:
 
 The same data as JSON – ~117 tokens against TOON's ~66:
 
+<!-- oxfmt-ignore -->
 ```json
 {
   "location": {

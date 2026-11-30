@@ -31,6 +31,9 @@ jobs:
           runtime: node@24
           cache: true
 
+      - name: Format
+        run: pnpm run format:check
+
       - name: Lint
         run: pnpm run lint
 

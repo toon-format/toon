@@ -337,6 +337,7 @@ This is where TOON's design (declare fields once, stream rows) pays off most str
 
 ::: code-group
 
+<!-- oxfmt-ignore -->
 ```json [JSON (45 bytes)]
 { "items": [{ "id": 1, "qty": 5 }, { "id": 2, "qty": 3 }] }
 ```
@@ -382,6 +383,7 @@ $$
 
 ::: code-group
 
+<!-- oxfmt-ignore -->
 ```json [JSON (23 bytes)]
 { "pairs": [[1, 2], [3, 4]] }
 ```
