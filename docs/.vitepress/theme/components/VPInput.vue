@@ -62,7 +62,7 @@ defineProps<{
   border-color: var(--vp-c-divider);
 }
 
-.input-wrapper :deep(input[type="number"]) {
+.input-wrapper :deep(input[type='number']) {
   width: 70px;
 }
 </style>

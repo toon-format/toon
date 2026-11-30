@@ -4,12 +4,10 @@ import { isEmptyObject, isEncodablePrimitive, isJsonObject } from './normalize.t
 
 /** Classifies rows into a tabular field list, or undefined when they are not uniformly tabular. */
 export function extractTabularFields(rows: readonly JsonObject[]): FieldNode[] | undefined {
-  if (rows.length === 0)
-    return
+  if (rows.length === 0) return
 
   const firstKeys = Object.keys(rows[0]!)
-  if (firstKeys.length === 0)
-    return
+  if (firstKeys.length === 0) return
 
   // All objects must have the same set of keys (order per object may vary).
   for (const row of rows) {
@@ -26,7 +24,10 @@ export function extractTabularFields(rows: readonly JsonObject[]): FieldNode[] |
 
   const fieldNodes: FieldNode[] = []
   for (const key of firstKeys) {
-    const fieldNode = classifyColumn(key, rows.map(row => row[key]!))
+    const fieldNode = classifyColumn(
+      key,
+      rows.map((row) => row[key]!),
+    )
     if (!fieldNode) {
       return
     }
@@ -44,7 +45,7 @@ export function extractKeyedTabularFields(value: JsonObject): FieldNode[] | unde
     return
   }
 
-  if (!entryValues.every(entryValue => isJsonObject(entryValue) && !isEmptyObject(entryValue))) {
+  if (!entryValues.every((entryValue) => isJsonObject(entryValue) && !isEmptyObject(entryValue))) {
     return
   }
 
@@ -52,18 +53,21 @@ export function extractKeyedTabularFields(value: JsonObject): FieldNode[] | unde
 }
 
 /** Reads one row's leaf cells in the field order `extractTabularFields` produced. */
-export function collectRowLeaves(row: JsonObject, fields: readonly FieldNode[]): EncodablePrimitive[] {
+export function collectRowLeaves(
+  row: JsonObject,
+  fields: readonly FieldNode[],
+): EncodablePrimitive[] {
   const leaves: EncodablePrimitive[] = []
   collectLeafValues(row, fields, leaves)
   return leaves
 }
 
 function classifyColumn(name: string, values: readonly JsonValue[]): FieldNode | undefined {
-  if (values.every(value => isEncodablePrimitive(value))) {
+  if (values.every((value) => isEncodablePrimitive(value))) {
     return { name }
   }
 
-  if (!values.every(value => isJsonObject(value) && !isEmptyObject(value))) {
+  if (!values.every((value) => isJsonObject(value) && !isEmptyObject(value))) {
     return
   }
 
@@ -75,13 +79,16 @@ function classifyColumn(name: string, values: readonly JsonValue[]): FieldNode |
   return { name, children }
 }
 
-function collectLeafValues(row: JsonObject, fields: readonly FieldNode[], leaves: EncodablePrimitive[]): void {
+function collectLeafValues(
+  row: JsonObject,
+  fields: readonly FieldNode[],
+  leaves: EncodablePrimitive[],
+): void {
   for (const field of fields) {
     const value = row[field.name]
     if (field.children) {
       collectLeafValues(value as JsonObject, field.children, leaves)
-    }
-    else {
+    } else {
       leaves.push(value as EncodablePrimitive)
     }
   }

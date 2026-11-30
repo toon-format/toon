@@ -59,7 +59,13 @@ export class QuestionBuilder {
   }
 
   build(): Question {
-    if (!this.question.id || !this.question.prompt || !this.question.groundTruth || !this.question.type || !this.question.dataset) {
+    if (
+      !this.question.id ||
+      !this.question.prompt ||
+      !this.question.groundTruth ||
+      !this.question.type ||
+      !this.question.dataset
+    ) {
       throw new Error('Incomplete question')
     }
 
@@ -78,8 +84,7 @@ export function rotateQuestions<T>(
 
   for (let i = 0; i < Math.min(limit, items.length); i++) {
     const item = items[i * stride] || items[i]
-    if (!item)
-      continue
+    if (!item) continue
 
     const generatorIndex = i % generators.length
     const generator = generators[generatorIndex]

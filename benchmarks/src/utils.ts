@@ -13,7 +13,7 @@ export function createProgressBar(
   value: number,
   max: number,
   width = 25,
-  chars: { filled: string, empty: string } = { filled: '█', empty: '░' },
+  chars: { filled: string; empty: string } = { filled: '█', empty: '░' },
 ): string {
   const filled = Math.round((value / max) * width)
   const empty = width - filled
@@ -60,15 +60,17 @@ export function wilsonInterval(
   confidenceZ = 1.959963984540054, // 95%
 ): WilsonInterval {
   // A zero sample has no proportion to bound – avoid dividing by `totalCount`.
-  if (totalCount === 0)
-    return { lower: 0, upper: 0, halfWidth: 0 }
+  if (totalCount === 0) return { lower: 0, upper: 0, halfWidth: 0 }
 
   const proportion = correctCount / totalCount
   const zSquared = confidenceZ * confidenceZ
   const denominator = 1 + zSquared / totalCount
   const center = (proportion + zSquared / (2 * totalCount)) / denominator
-  const margin = (confidenceZ / denominator)
-    * Math.sqrt(proportion * (1 - proportion) / totalCount + zSquared / (4 * totalCount * totalCount))
+  const margin =
+    (confidenceZ / denominator) *
+    Math.sqrt(
+      (proportion * (1 - proportion)) / totalCount + zSquared / (4 * totalCount * totalCount),
+    )
 
   const lower = center - margin
   const upper = center + margin

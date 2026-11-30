@@ -19,7 +19,7 @@ interface RecordSplit {
 
 // Peels trailing blank lines (e.g. YAML/XML end with a newline) off the record
 // region so they travel as tail framing instead of contaminating the last block.
-function peelTrailingBlankLines(lines: string[]): { body: string[], tailLines: string[] } {
+function peelTrailingBlankLines(lines: string[]): { body: string[]; tailLines: string[] } {
   const body = [...lines]
   const tailLines: string[] = []
 
@@ -36,10 +36,8 @@ function groupYamlRecords(lines: string[]): string[][] {
   const blocks: string[][] = []
 
   for (const line of lines) {
-    if (line.startsWith('  - '))
-      blocks.push([line])
-    else if (blocks.length > 0)
-      blocks[blocks.length - 1]!.push(line)
+    if (line.startsWith('  - ')) blocks.push([line])
+    else if (blocks.length > 0) blocks[blocks.length - 1]!.push(line)
   }
 
   return blocks
@@ -54,11 +52,9 @@ function groupXmlRecords(lines: string[]): string[][] {
     if (line.trim().startsWith('<employees>')) {
       current = [line]
       blocks.push(current)
-    }
-    else if (current) {
+    } else if (current) {
       current.push(line)
-      if (line.trim().startsWith('</employees>'))
-        current = undefined
+      if (line.trim().startsWith('</employees>')) current = undefined
     }
   }
 
@@ -75,13 +71,11 @@ function groupJsonPrettyRecords(lines: string[]): string[][] {
     if (line === '    {') {
       current = [line]
       blocks.push(current)
-    }
-    else if (current) {
+    } else if (current) {
       if (line === '    }' || line === '    },') {
         current.push('    }')
         current = undefined
-      }
-      else {
+      } else {
         current.push(line)
       }
     }
@@ -96,7 +90,7 @@ function splitRecords(formatName: string, text: string): RecordSplit {
   if (formatName === 'toon') {
     return {
       headLines: [lines[0]!],
-      recordBlocks: lines.slice(1).map(line => [line]),
+      recordBlocks: lines.slice(1).map((line) => [line]),
       tailLines: [],
     }
   }
@@ -104,7 +98,7 @@ function splitRecords(formatName: string, text: string): RecordSplit {
   if (formatName === 'csv') {
     return {
       headLines: [lines[0]!, lines[1]!],
-      recordBlocks: lines.slice(2).map(line => [line]),
+      recordBlocks: lines.slice(2).map((line) => [line]),
       tailLines: [],
     }
   }
@@ -145,11 +139,11 @@ function joinRecords(formatName: string, split: RecordSplit): string {
   if (formatName === 'json-pretty') {
     // Object literals are comma-separated, so join each block then insert the
     // separators the surrounding array needs.
-    const body = recordBlocks.map(block => block.join('\n')).join(',\n')
+    const body = recordBlocks.map((block) => block.join('\n')).join(',\n')
     return [...headLines, body, ...tailLines].join('\n')
   }
 
-  const recordStrings = recordBlocks.map(block => block.join('\n'))
+  const recordStrings = recordBlocks.map((block) => block.join('\n'))
 
   return [...headLines, ...recordStrings, ...tailLines].join('\n')
 }
@@ -177,7 +171,10 @@ function appendRecordBlocks(formatName: string, text: string, appendText: string
 // survives field reordering.
 function fieldIndexFromHeader(formatName: string, headLines: string[], fieldName: string): number {
   if (formatName === 'toon') {
-    const fields = headLines[0]!.replace(/^[^{]*\{/, '').replace(/\}.*$/, '').split(',')
+    const fields = headLines[0]!
+      .replace(/^[^{]*\{/, '')
+      .replace(/\}.*$/, '')
+      .split(',')
     return fields.indexOf(fieldName)
   }
 
@@ -189,11 +186,9 @@ function fieldIndexFromHeader(formatName: string, headLines: string[], fieldName
 function isFieldLine(formatName: string, line: string, fieldName: string): boolean {
   const trimmed = line.trim()
 
-  if (formatName === 'json-pretty')
-    return trimmed.startsWith(`"${fieldName}":`)
+  if (formatName === 'json-pretty') return trimmed.startsWith(`"${fieldName}":`)
 
-  if (formatName === 'yaml')
-    return trimmed.startsWith(`${fieldName}:`)
+  if (formatName === 'yaml') return trimmed.startsWith(`${fieldName}:`)
 
   // XML
   return trimmed.startsWith(`<${fieldName}>`)
@@ -213,8 +208,7 @@ function dropFieldFromRecords(
   const targets = new Set(recordIndices)
 
   split.recordBlocks = split.recordBlocks.map((block, index) => {
-    if (!targets.has(index))
-      return block
+    if (!targets.has(index)) return block
 
     if (isSingleLine) {
       const fieldIndex = fieldIndexFromHeader(formatName, split.headLines, fieldName)
@@ -223,7 +217,7 @@ function dropFieldFromRecords(
       return [cells.join(',')]
     }
 
-    return block.filter(line => !isFieldLine(formatName, line, fieldName))
+    return block.filter((line) => !isFieldLine(formatName, line, fieldName))
   })
 
   return joinRecords(formatName, split)
@@ -236,7 +230,10 @@ function corruptJsonCompactText(text: string, corruption: StructuralCorruption):
 
   switch (corruption.kind) {
     case 'truncated':
-      parsedDocument.employees = parsedDocument.employees.slice(0, parsedDocument.employees.length - corruption.removeRecordCount)
+      parsedDocument.employees = parsedDocument.employees.slice(
+        0,
+        parsedDocument.employees.length - corruption.removeRecordCount,
+      )
       break
 
     case 'extra-rows':
@@ -268,11 +265,9 @@ export function corruptEncodedText(
   encodedText: string,
   corruption: StructuralCorruption,
 ): string {
-  if (corruption.kind === 'control')
-    return encodedText
+  if (corruption.kind === 'control') return encodedText
 
-  if (formatName === 'json-compact')
-    return corruptJsonCompactText(encodedText, corruption)
+  if (formatName === 'json-compact') return corruptJsonCompactText(encodedText, corruption)
 
   switch (corruption.kind) {
     case 'truncated':
@@ -285,7 +280,12 @@ export function corruptEncodedText(
 
     case 'width-mismatch':
     case 'missing-fields':
-      return dropFieldFromRecords(formatName, encodedText, corruption.targetRecordIndices, corruption.targetFieldName)
+      return dropFieldFromRecords(
+        formatName,
+        encodedText,
+        corruption.targetRecordIndices,
+        corruption.targetFieldName,
+      )
   }
 }
 
@@ -299,7 +299,5 @@ export function corruptEncodedText(
 export function encodeDataset(format: Format, dataset: Dataset): string {
   const text = format.encode(dataset.data)
 
-  return dataset.corruption
-    ? corruptEncodedText(format.name, text, dataset.corruption)
-    : text
+  return dataset.corruption ? corruptEncodedText(format.name, text, dataset.corruption) : text
 }

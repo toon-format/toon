@@ -21,10 +21,10 @@ interface BenchmarkResult {
 }
 
 const DATASET_ICONS: Record<string, string> = {
-  'tabular': '👥',
-  'nested': '🛒',
-  'analytics': '📈',
-  'github': '⭐',
+  tabular: '👥',
+  nested: '🛒',
+  analytics: '📈',
+  github: '⭐',
   'event-logs': '🧾',
   'nested-config': '🧩',
 }
@@ -46,9 +46,10 @@ prompts.intro('Token Efficiency Benchmark')
 /** Formats a comparison line showing savings vs TOON. */
 function formatComparisonLine(format: FormatMetrics, isLast: boolean = false): string {
   const label = getFormat(format.name).displayName
-  const signedPercent = format.savingsPercent >= 0
-    ? `−${format.savingsPercent.toFixed(1)}%`
-    : `+${Math.abs(format.savingsPercent).toFixed(1)}%`
+  const signedPercent =
+    format.savingsPercent >= 0
+      ? `−${format.savingsPercent.toFixed(1)}%`
+      : `+${Math.abs(format.savingsPercent).toFixed(1)}%`
   const connector = isLast ? '└─' : '├─'
   const tokenStr = format.tokens.toLocaleString('en-US').padStart(TOKEN_PADDING)
 
@@ -57,13 +58,13 @@ function formatComparisonLine(format: FormatMetrics, isLast: boolean = false): s
 
 function calculateTotalMetrics(datasets: BenchmarkResult[], formatNames: readonly string[]) {
   const totalToonTokens = datasets.reduce((sum, r) => {
-    const toon = r.formats.find(f => f.name === 'toon')!
+    const toon = r.formats.find((f) => f.name === 'toon')!
     return sum + toon.tokens
   }, 0)
 
   const totals = formatNames.map((formatName) => {
     const totalTokens = datasets.reduce((sum, r) => {
-      const format = r.formats.find(f => f.name === formatName)
+      const format = r.formats.find((f) => f.name === formatName)
       return sum + (format?.tokens || 0)
     }, 0)
     const savings = totalTokens - totalToonTokens
@@ -77,8 +78,8 @@ function calculateTotalMetrics(datasets: BenchmarkResult[], formatNames: readonl
 
 function generateTotalLines(
   totalToonTokens: number,
-  totals: { name: string, tokens: number, savingsPercent: number }[],
-  baselineFormat?: { name: string, tokens: number },
+  totals: { name: string; tokens: number; savingsPercent: number }[],
+  baselineFormat?: { name: string; tokens: number },
 ) {
   const separatorHalf = '─'.repeat(36)
   const lines = [`${separatorHalf} Total ${separatorHalf}`]
@@ -90,12 +91,14 @@ function generateTotalLines(
     const csvStr = baselineFormat.tokens.toLocaleString('en-US').padStart(TOKEN_PADDING)
     lines.push(`   CSV                 ${csvBar}   ${csvStr} tokens`)
 
-    const overheadPercent = ((totalToonTokens - baselineFormat.tokens) / baselineFormat.tokens) * 100
+    const overheadPercent =
+      ((totalToonTokens - baselineFormat.tokens) / baselineFormat.tokens) * 100
     const toonBar = createProgressBar(100, 100, PROGRESS_BAR_WIDTH)
     const toonStr = totalToonTokens.toLocaleString('en-US').padStart(TOKEN_PADDING)
-    lines.push(`   TOON                ${toonBar}   ${toonStr} tokens   (+${overheadPercent.toFixed(1)}% vs CSV)`)
-  }
-  else {
+    lines.push(
+      `   TOON                ${toonBar}   ${toonStr} tokens   (+${overheadPercent.toFixed(1)}% vs CSV)`,
+    )
+  } else {
     // Mixed-structure track
     const totalPercentage = Math.min(100, (totalToonTokens / totals[0]!.tokens) * 100)
     const totalBar = createProgressBar(totalPercentage, 100, PROGRESS_BAR_WIDTH)
@@ -106,12 +109,17 @@ function generateTotalLines(
   for (let i = 0; i < totals.length; i++) {
     const format = totals[i]!
     const isLast = i === totals.length - 1
-    lines.push(`   ${formatComparisonLine({
-      name: format.name,
-      tokens: format.tokens,
-      savings: 0, // Unused by `formatComparisonLine`.
-      savingsPercent: format.savingsPercent,
-    }, isLast)}`)
+    lines.push(
+      `   ${formatComparisonLine(
+        {
+          name: format.name,
+          tokens: format.tokens,
+          savings: 0, // Unused by `formatComparisonLine`.
+          savingsPercent: format.savingsPercent,
+        },
+        isLast,
+      )}`,
+    )
   }
 
   return lines.join('\n')
@@ -119,8 +127,8 @@ function generateTotalLines(
 
 function generateDatasetChart(result: BenchmarkResult): string {
   const { dataset, formats } = result
-  const toon = formats.find(f => f.name === 'toon')!
-  const jsonPretty = formats.find(f => f.name === 'json-pretty')!
+  const toon = formats.find((f) => f.name === 'toon')!
+  const jsonPretty = formats.find((f) => f.name === 'json-pretty')!
 
   const emoji = DATASET_ICONS[dataset.name] || DEFAULT_DATASET_ICON
   const eligibility = dataset.metadata.tabularEligibility
@@ -135,9 +143,8 @@ function generateDatasetChart(result: BenchmarkResult): string {
   const line3 = `   TOON                ${bar}   ${toonStr.padStart(TOKEN_PADDING)} tokens`
 
   const comparisonLines = COMPARISON_FORMAT_ORDER.map((formatName, index, array) => {
-    const format = formats.find(f => f.name === formatName)
-    if (!format)
-      return undefined
+    const format = formats.find((f) => f.name === formatName)
+    if (!format) return undefined
 
     return `   ${formatComparisonLine(format, index === array.length - 1)}`
   }).filter(Boolean)
@@ -152,8 +159,7 @@ for (const dataset of TOKEN_EFFICIENCY_DATASETS) {
   const tokensByFormat: Record<string, number> = {}
 
   for (const format of Object.values(FORMATS)) {
-    if (format.name === 'csv' && !supportsCSV(dataset))
-      continue
+    if (format.name === 'csv' && !supportsCSV(dataset)) continue
 
     const formattedData = format.encode(dataset.data)
     const tokens = tokenize(formattedData)
@@ -177,20 +183,19 @@ for (const dataset of TOKEN_EFFICIENCY_DATASETS) {
   })
 }
 
-const mixedStructureDatasets = results.filter(r => !supportsCSV(r.dataset))
-const flatOnlyDatasets = results.filter(r => supportsCSV(r.dataset))
+const mixedStructureDatasets = results.filter((r) => !supportsCSV(r.dataset))
+const flatOnlyDatasets = results.filter((r) => supportsCSV(r.dataset))
 
 const mixedCharts = mixedStructureDatasets
-  .map(result => generateDatasetChart(result))
+  .map((result) => generateDatasetChart(result))
   .join('\n\n')
 
 const flatCharts = flatOnlyDatasets
   .map((result) => {
-    const csv = result.formats.find(f => f.name === 'csv')
-    const toon = result.formats.find(f => f.name === 'toon')!
+    const csv = result.formats.find((f) => f.name === 'csv')
+    const toon = result.formats.find((f) => f.name === 'toon')!
 
-    if (!csv)
-      return generateDatasetChart(result)
+    if (!csv) return generateDatasetChart(result)
 
     // Show CSV first and state TOON's overhead against it, since CSV is the
     // cheaper baseline on flat data.
@@ -211,15 +216,15 @@ const flatCharts = flatOnlyDatasets
     const toonOverheadPercent = (toonOverhead / csv.tokens) * 100
     const toonBar = createProgressBar(100, 100, PROGRESS_BAR_WIDTH)
     const toonStr = toon.tokens.toLocaleString('en-US')
-    const toonVsCSV = toonOverheadPercent >= 0
-      ? `(+${toonOverheadPercent.toFixed(1)}% vs CSV)`
-      : `(${toonOverheadPercent.toFixed(1)}% vs CSV)`
+    const toonVsCSV =
+      toonOverheadPercent >= 0
+        ? `(+${toonOverheadPercent.toFixed(1)}% vs CSV)`
+        : `(${toonOverheadPercent.toFixed(1)}% vs CSV)`
     const toonLine = `   TOON                ${toonBar}   ${toonStr.padStart(TOKEN_PADDING)} tokens   ${toonVsCSV}`
 
     const comparisonLines = COMPARISON_FORMAT_ORDER.map((formatName, index, array) => {
-      const format = result.formats.find(f => f.name === formatName)
-      if (!format)
-        return undefined
+      const format = result.formats.find((f) => f.name === formatName)
+      if (!format) return undefined
 
       return `   ${formatComparisonLine(format, index === array.length - 1)}`
     }).filter(Boolean)
@@ -228,15 +233,24 @@ const flatCharts = flatOnlyDatasets
   })
   .join('\n\n')
 
-const { totalToonTokens: totalToonTokensMixed, totals: mixedTotals } = calculateTotalMetrics(mixedStructureDatasets, COMPARISON_FORMAT_ORDER)
+const { totalToonTokens: totalToonTokensMixed, totals: mixedTotals } = calculateTotalMetrics(
+  mixedStructureDatasets,
+  COMPARISON_FORMAT_ORDER,
+)
 const mixedTotalLines = generateTotalLines(totalToonTokensMixed, mixedTotals)
 
-const { totalToonTokens: totalToonTokensFlat, totals: flatTotals } = calculateTotalMetrics(flatOnlyDatasets, COMPARISON_FORMAT_ORDER)
+const { totalToonTokens: totalToonTokensFlat, totals: flatTotals } = calculateTotalMetrics(
+  flatOnlyDatasets,
+  COMPARISON_FORMAT_ORDER,
+)
 const totalCSVTokensFlat = flatOnlyDatasets.reduce((sum, r) => {
-  const csv = r.formats.find(f => f.name === 'csv')
+  const csv = r.formats.find((f) => f.name === 'csv')
   return sum + (csv?.tokens || 0)
 }, 0)
-const flatTotalLines = generateTotalLines(totalToonTokensFlat, flatTotals, { name: 'csv', tokens: totalCSVTokensFlat })
+const flatTotalLines = generateTotalLines(totalToonTokensFlat, flatTotals, {
+  name: 'csv',
+  tokens: totalCSVTokensFlat,
+})
 
 const barChartSection = `
 #### Mixed-Structure Track
@@ -261,25 +275,28 @@ ${flatTotalLines}
 `.trim()
 
 const detailedExamples = results
-  .filter(r => DETAILED_EXAMPLE_DATASETS.includes(r.dataset.name as any))
+  .filter((r) => DETAILED_EXAMPLE_DATASETS.includes(r.dataset.name as any))
   .map((result, i, filtered) => {
     let displayData = result.dataset.data
 
     if (result.dataset.name === 'github') {
       displayData = {
-        repositories: displayData.repositories.slice(0, GITHUB_REPO_LIMIT).map((repo: Record<string, any>) => ({
-          ...repo,
-          description: repo.description?.slice(0, GITHUB_DESC_LIMIT) + (repo.description?.length > GITHUB_DESC_LIMIT ? '…' : ''),
-        })),
+        repositories: displayData.repositories
+          .slice(0, GITHUB_REPO_LIMIT)
+          .map((repo: Record<string, any>) => ({
+            ...repo,
+            description:
+              repo.description?.slice(0, GITHUB_DESC_LIMIT) +
+              (repo.description?.length > GITHUB_DESC_LIMIT ? '…' : ''),
+          })),
       }
-    }
-    else if (result.dataset.name === 'analytics') {
+    } else if (result.dataset.name === 'analytics') {
       displayData = { metrics: displayData.metrics.slice(0, ANALYTICS_METRICS_LIMIT) }
     }
 
     const emoji = DATASET_ICONS[result.dataset.name] || DEFAULT_DATASET_ICON
-    const json = result.formats.find(f => f.name === 'json-pretty')!
-    const toon = result.formats.find(f => f.name === 'toon')!
+    const json = result.formats.find((f) => f.name === 'json-pretty')!
+    const toon = result.formats.find((f) => f.name === 'toon')!
     const separator = i < filtered.length - 1 ? '---' : ''
 
     return `

@@ -67,10 +67,10 @@ export function parseLineIncremental(
 
   if (strict) {
     if (firstTabIndex !== -1) {
-      throw new ToonDecodeError(
-        'Tabs are not allowed in indentation in strict mode',
-        { line: lineNumber, source: raw },
-      )
+      throw new ToonDecodeError('Tabs are not allowed in indentation in strict mode', {
+        line: lineNumber,
+        source: raw,
+      })
     }
 
     if (indent > 0 && indent % indentSize !== 0) {

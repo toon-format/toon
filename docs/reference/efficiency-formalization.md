@@ -39,7 +39,7 @@ Where $\Omega$ represents the data structure under comparison. If $\Delta > 0$, 
 - **Keys and strings**: All keys are "simple" ASCII identifier-style keys that:
   - must be quoted in JSON, and
   - can be left unquoted in TOON (no characters that would force quoting).
-  Many examples assume values are numbers, booleans, null, or TOON-safe strings that can be unquoted in TOON but must be quoted in JSON.
+    Many examples assume values are numbers, booleans, null, or TOON-safe strings that can be unquoted in TOON but must be quoted in JSON.
 - **Numbers**: For this analysis only, both formats are assumed to use the same canonical decimal representation. JSON could use exponent forms; we ignore that here to isolate structural differences.
 - **ASCII/UTF-8**: Keys and structural tokens are assumed ASCII, so byte length equals character count ($|x|_{\text{utf8}} = |x|_{\text{char}}$). Non-ASCII content affects both formats similarly and does not change the structural conclusions.
 - **Nesting depth**: Closed-form expressions are given for flat structures and a single level of nesting. Each additional nesting level in TOON adds 2 bytes of indentation per nested line. At sufficient depth, the braces of compact JSON can win over TOON's indentation (as seen in [When Not to Use TOON](/guide/getting-started#when-not-to-use-toon)).
@@ -67,6 +67,7 @@ $$
 $$
 
 Where:
+
 - $k_i$ is a key (string)
 - $v_i$ can be a primitive value $\omega$, an object $\mathcal{O}$, or an array $\mathcal{A}$
 
@@ -105,12 +106,12 @@ $$
 
 When $v_i$ is a primitive data type $\omega$:
 
-| Type | Formula |
-|------|---------|
-| String | $L_{\text{str}}(v_i) = \lvert v_i\rvert_{\text{utf8}} + 2$ |
-| Number | $L_{\text{num}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$ |
-| Boolean | $L_{\text{bool}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$ |
-| Null | $L_{\text{null}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$ |
+| Type    | Formula                                                    |
+| ------- | ---------------------------------------------------------- |
+| String  | $L_{\text{str}}(v_i) = \lvert v_i\rvert_{\text{utf8}} + 2$ |
+| Number  | $L_{\text{num}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$     |
+| Boolean | $L_{\text{bool}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$    |
+| Null    | $L_{\text{null}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$    |
 
 ### Arrays in JSON
 
@@ -138,13 +139,13 @@ $$
 
 When $v_i$ is a primitive data type $\omega$:
 
-| Type | Formula |
-|------|---------|
-| String (normal) | $L_{\text{str}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$ |
+| Type                               | Formula                                                    |
+| ---------------------------------- | ---------------------------------------------------------- |
+| String (normal)                    | $L_{\text{str}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$     |
 | String (looks like number/boolean) | $L_{\text{str}}(v_i) = \lvert v_i\rvert_{\text{utf8}} + 2$ |
-| Number | $L_{\text{num}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$ |
-| Boolean | $L_{\text{bool}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$ |
-| Null | $L_{\text{null}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$ |
+| Number                             | $L_{\text{num}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$     |
+| Boolean                            | $L_{\text{bool}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$    |
+| Null                               | $L_{\text{null}}(v_i) = \lvert v_i\rvert_{\text{utf8}}$    |
 
 ### Simple Arrays in TOON
 
@@ -168,7 +169,7 @@ L_{\text{toon}}(\mathcal{A}') = L_{\text{str}}(k_i) + \underbrace{1}_{\text{[}} 
 \end{split}
 $$
 
-*Note: The term $2n$ assumes an indentation size of 2 spaces.*
+_Note: The term $2n$ assumes an indentation size of 2 spaces._
 
 ## Efficiency Analysis by Structure
 
@@ -461,16 +462,16 @@ Under this model, that yields a constant 3-byte advantage for TOON. The legacy `
 
 The table below summarizes the formulas and which side wins under the modeling assumptions.
 
-| Structure | Efficiency Formula | TOON Advantage? |
-|-----------|-------------------|-----------------|
-| Simple Objects | $f(n) = 2 + 3n$ | ✅ Yes |
-| Nested Objects (1 level) | $f(n) = 5 + n$ | ✅ Yes (shrinks with depth) |
-| Primitive Arrays | $f(n) = 2 + 2n - \lfloor \log_{10}(n) \rfloor$ | ✅ Yes |
-| Root Arrays | $f(n) = -3 + 2n - \lfloor \log_{10}(n) \rfloor$ | ✅ Yes |
-| Tabular Arrays | $f(n) = 1 + nm(3+\lvert k\rvert) - m(1+\lvert k\rvert) - \lfloor \log_{10}(n) \rfloor$ | ✅ **Best case** |
-| Arrays of Arrays | $f(n) = 2 - 6n + 2nm - \text{overhead}$ | ❌ JSON wins here |
-| String Literals | $f(n) = 2 + n$ | ✅ Yes (smaller gain) |
-| Empty Structures | $\Delta = 2$ or $3$ | ✅ Yes |
+| Structure                | Efficiency Formula                                                                     | TOON Advantage?             |
+| ------------------------ | -------------------------------------------------------------------------------------- | --------------------------- |
+| Simple Objects           | $f(n) = 2 + 3n$                                                                        | ✅ Yes                      |
+| Nested Objects (1 level) | $f(n) = 5 + n$                                                                         | ✅ Yes (shrinks with depth) |
+| Primitive Arrays         | $f(n) = 2 + 2n - \lfloor \log_{10}(n) \rfloor$                                         | ✅ Yes                      |
+| Root Arrays              | $f(n) = -3 + 2n - \lfloor \log_{10}(n) \rfloor$                                        | ✅ Yes                      |
+| Tabular Arrays           | $f(n) = 1 + nm(3+\lvert k\rvert) - m(1+\lvert k\rvert) - \lfloor \log_{10}(n) \rfloor$ | ✅ **Best case**            |
+| Arrays of Arrays         | $f(n) = 2 - 6n + 2nm - \text{overhead}$                                                | ❌ JSON wins here           |
+| String Literals          | $f(n) = 2 + n$                                                                         | ✅ Yes (smaller gain)       |
+| Empty Structures         | $\Delta = 2$ or $3$                                                                    | ✅ Yes                      |
 
 In short:
 
@@ -489,7 +490,7 @@ This simplified theoretical model supports TOON's design goal: structurally, it 
 
 For the structure families examined here and under the stated assumptions, the structural overhead of TOON is lower than that of compact JSON except for arrays of arrays. Since UTF-8 byte length is a reasonable first-order proxy for tokens, these structural savings usually translate into lower token counts in those patterns.
 
-At the same time, this is deliberately a simplified model. In real datasets, additional factors – deeper or irregular nesting, heavily quoted strings, exponent notation in JSON, and tokenizer idiosyncrasies – can reduce or even reverse these gains. Our [Benchmarks](/guide/benchmarks) and [When Not to Use TOON](/guide/getting-started#when-not-to-use-toon) show that compact JSON can be more efficient for deeply nested or low-tabularity data. Use this page as intuition for *why* TOON behaves the way it does, not as a universal guarantee.
+At the same time, this is deliberately a simplified model. In real datasets, additional factors – deeper or irregular nesting, heavily quoted strings, exponent notation in JSON, and tokenizer idiosyncrasies – can reduce or even reverse these gains. Our [Benchmarks](/guide/benchmarks) and [When Not to Use TOON](/guide/getting-started#when-not-to-use-toon) show that compact JSON can be more efficient for deeply nested or low-tabularity data. Use this page as intuition for _why_ TOON behaves the way it does, not as a universal guarantee.
 
 ## Related Resources
 
@@ -508,4 +509,4 @@ This analysis is based on:
 
 This page was contributed by Mateo Lafalce ([@mateolafalce](https://github.com/mateolafalce)).
 
-*Have questions or found an error in the formalization? Open an issue on [GitHub](https://github.com/toon-format/spec) or contribute improvements to this analysis.*
+_Have questions or found an error in the formalization? Open an issue on [GitHub](https://github.com/toon-format/spec) or contribute improvements to this analysis._

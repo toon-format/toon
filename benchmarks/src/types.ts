@@ -1,9 +1,9 @@
 import type { DATASET_NAMES, QUESTION_TYPES, STRUCTURE_CLASSES } from './constants.ts'
 import type { AnswerType, NormalizationOptions } from './normalize.ts'
 
-export type QuestionType = typeof QUESTION_TYPES[number]
-export type DatasetName = typeof DATASET_NAMES[number]
-export type StructureClass = typeof STRUCTURE_CLASSES[number]
+export type QuestionType = (typeof QUESTION_TYPES)[number]
+export type DatasetName = (typeof DATASET_NAMES)[number]
+export type StructureClass = (typeof STRUCTURE_CLASSES)[number]
 
 export interface DatasetMetadata {
   supportsCSV: boolean
@@ -20,16 +20,16 @@ export interface DatasetMetadata {
  * damage while metadata-less formats stay syntactically valid. Each variant is
  * discriminated on `kind` and carries exactly the fields that kind requires.
  */
-export type StructuralCorruption
-  = | { kind: 'control' }
+export type StructuralCorruption =
+  | { kind: 'control' }
   // Number of trailing records to remove.
-    | { kind: 'truncated', removeRecordCount: number }
+  | { kind: 'truncated'; removeRecordCount: number }
   // Records appended beyond the declared length.
-    | { kind: 'extra-rows', appendRecords: Record<string, unknown>[] }
+  | { kind: 'extra-rows'; appendRecords: Record<string, unknown>[] }
   // Record indices to narrow and the field dropped from each.
-    | { kind: 'width-mismatch', targetRecordIndices: number[], targetFieldName: string }
+  | { kind: 'width-mismatch'; targetRecordIndices: number[]; targetFieldName: string }
   // Record indices to edit and the field removed from each.
-    | { kind: 'missing-fields', targetRecordIndices: number[], targetFieldName: string }
+  | { kind: 'missing-fields'; targetRecordIndices: number[]; targetFieldName: string }
 
 /** Kind of structural corruption applied to a dataset's encoded text. */
 export type StructuralCorruptionKind = StructuralCorruption['kind']

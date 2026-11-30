@@ -16,7 +16,10 @@ export async function loadModelResults(modelId: string): Promise<EvaluationResul
   return data ?? undefined
 }
 
-export async function saveModelResults(modelId: string, results: EvaluationResult[]): Promise<void> {
+export async function saveModelResults(
+  modelId: string,
+  results: EvaluationResult[],
+): Promise<void> {
   await resultsStorage.setItem(modelId, results)
 }
 
@@ -27,8 +30,7 @@ export async function getAllModelResults(): Promise<Record<string, EvaluationRes
   await Promise.all(
     keys.map(async (modelId) => {
       const data = await resultsStorage.getItem<EvaluationResult[]>(modelId)
-      if (data)
-        results[modelId] = data
+      if (data) results[modelId] = data
     }),
   )
 

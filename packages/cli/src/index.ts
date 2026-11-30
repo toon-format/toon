@@ -56,9 +56,10 @@ const args = {
 
 export const cliOptions: RunMainOptions = {
   expectedErrors: [ToonDecodeError],
-  describe: error => error instanceof ToonDecodeError && error.line !== undefined
-    ? formatDecodeError(error)
-    : undefined,
+  describe: (error) =>
+    error instanceof ToonDecodeError && error.line !== undefined
+      ? formatDecodeError(error)
+      : undefined,
 }
 
 export const mainCommand: CommandDef<typeof args> = defineCommand({
@@ -71,9 +72,8 @@ export const mainCommand: CommandDef<typeof args> = defineCommand({
   async run({ args }) {
     const input = args.input
 
-    const inputSource: InputSource = !input || input === '-'
-      ? { type: 'stdin' }
-      : { type: 'file', path: path.resolve(input) }
+    const inputSource: InputSource =
+      !input || input === '-' ? { type: 'stdin' } : { type: 'file', path: path.resolve(input) }
     const outputPath = args.output ? path.resolve(args.output) : undefined
 
     const indentSize = Number(args.indent || '2')
@@ -94,8 +94,7 @@ export const mainCommand: CommandDef<typeof args> = defineCommand({
         indentSize,
         shouldPrintStats: args.stats,
       })
-    }
-    else {
+    } else {
       await decodeToJson({
         input: inputSource,
         output: outputPath,
@@ -113,8 +112,7 @@ export const mainCommand: CommandDef<typeof args> = defineCommand({
 function assertDelimiter(delimiter: string): asserts delimiter is Delimiter {
   try {
     assertValidDelimiter(delimiter)
-  }
-  catch (error) {
+  } catch (error) {
     throw new CliError(Error.isError(error) ? error.message : String(error), { cause: error })
   }
 }

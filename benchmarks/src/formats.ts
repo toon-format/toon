@@ -29,42 +29,43 @@ export interface Format {
 export const FORMATS: Record<string, Format> = {
   'json-pretty': {
     name: 'json-pretty',
-    encode: data => JSON.stringify(data, undefined, 2),
+    encode: (data) => JSON.stringify(data, undefined, 2),
     primer: 'JSON: Strict JSON objects/arrays with repeated keys per row.',
     fence: 'json',
     displayName: 'JSON',
   },
   'json-compact': {
     name: 'json-compact',
-    encode: data => JSON.stringify(data),
+    encode: (data) => JSON.stringify(data),
     primer: 'JSON (compact): Strict JSON without extra whitespace.',
     fence: 'json',
     displayName: 'JSON compact',
   },
-  'toon': {
+  toon: {
     name: 'toon',
-    encode: data => encodeToon(data),
-    primer: 'TOON: Indentation-based. Arrays declare length and fields (e.g., items[N]{f1,f2}:). Rows use single delimiter. Values may be quoted. Keyed maps use key[N:]{fields}: with one `entrykey: values` row per entry. A tabular field may carry sub-fields, e.g. users[N]{name,address{city,country}}:.',
+    encode: (data) => encodeToon(data),
+    primer:
+      'TOON: Indentation-based. Arrays declare length and fields (e.g., items[N]{f1,f2}:). Rows use single delimiter. Values may be quoted. Keyed maps use key[N:]{fields}: with one `entrykey: values` row per entry. A tabular field may carry sub-fields, e.g. users[N]{name,address{city,country}}:.',
     fence: 'toon',
     displayName: 'TOON',
   },
-  'csv': {
+  csv: {
     name: 'csv',
-    encode: data => toCSV(data),
+    encode: (data) => toCSV(data),
     primer: 'CSV: Header row, comma-separated values. First row contains field names.',
     fence: 'csv',
     displayName: 'CSV',
   },
-  'xml': {
+  xml: {
     name: 'xml',
-    encode: data => toXML(data),
+    encode: (data) => toXML(data),
     primer: 'XML: Tag-based tree structure with nested elements.',
     fence: 'xml',
     displayName: 'XML',
   },
-  'yaml': {
+  yaml: {
     name: 'yaml',
-    encode: data => stringifyYAML(data),
+    encode: (data) => stringifyYAML(data),
     primer: 'YAML: Indentation-based key/value and lists (- items).',
     fence: 'yaml',
     displayName: 'YAML',
@@ -80,8 +81,7 @@ export const FORMATS: Record<string, Format> = {
  */
 export function getFormat(name: string): Format {
   const format = FORMATS[name]
-  if (!format)
-    throw new Error(`Unknown format: ${name}`)
+  if (!format) throw new Error(`Unknown format: ${name}`)
 
   return format
 }

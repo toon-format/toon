@@ -4,18 +4,18 @@ import { formatDecodeError } from '../src/format-error'
 
 describe('formatDecodeError', () => {
   it('renders a decode error with line and source as a header, source line, and caret', () => {
-    const error = new ToonDecodeError(
-      'Tabs are not allowed in indentation in strict mode',
-      { line: 2, source: '\tb: 1' },
-    )
+    const error = new ToonDecodeError('Tabs are not allowed in indentation in strict mode', {
+      line: 2,
+      source: '\tb: 1',
+    })
 
     const output = formatDecodeError(error)
 
     expect(output).toBe(
-      'Failed to decode TOON at line 2: Tabs are not allowed in indentation in strict mode\n'
-      + '\n'
-      + '  2 | →b: 1\n'
-      + '      ^',
+      'Failed to decode TOON at line 2: Tabs are not allowed in indentation in strict mode\n' +
+        '\n' +
+        '  2 | →b: 1\n' +
+        '      ^',
     )
   })
 
@@ -36,10 +36,10 @@ describe('formatDecodeError', () => {
     const output = formatDecodeError(error)
 
     expect(output).toBe(
-      'Failed to decode TOON at line 2: Indentation must be exact multiple of 2, but found 3 spaces\n'
-      + '\n'
-      + '  2 |    b: 1\n'
-      + '         ^',
+      'Failed to decode TOON at line 2: Indentation must be exact multiple of 2, but found 3 spaces\n' +
+        '\n' +
+        '  2 |    b: 1\n' +
+        '         ^',
     )
   })
 })

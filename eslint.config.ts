@@ -15,10 +15,13 @@ const config: FlatConfigComposer<TypedFlatConfigItem, ConfigNames> = antfu({
     'vue/singleline-html-element-content-newline': 'off',
 
     'no-cond-assign': 'off',
-    'jsdoc/multiline-blocks': ['error', {
-      noMultilineBlocks: true,
-      minimumLengthForMultiline: 100,
-    }],
+    'jsdoc/multiline-blocks': [
+      'error',
+      {
+        noMultilineBlocks: true,
+        minimumLengthForMultiline: 100,
+      },
+    ],
   },
 }).append({
   files: ['**/README.md', 'SPEC.md', '**/benchmarks/**/*', '**/docs/**/*'],

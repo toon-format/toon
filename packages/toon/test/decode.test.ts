@@ -10,13 +10,13 @@ for (const fixtures of fixtureFiles) {
     for (const test of fixtures.tests) {
       it(test.name, async () => {
         const input = test.input as string
-        const decodeAsync = () => buildValueFromEventsAsync(decodeStream(input.split('\n'), test.options))
+        const decodeAsync = () =>
+          buildValueFromEventsAsync(decodeStream(input.split('\n'), test.options))
 
         if (test.shouldError) {
           expect(() => decode(input, test.options)).toThrow()
           await expect(decodeAsync()).rejects.toThrow()
-        }
-        else {
+        } else {
           // toEqual ignores key order, and JSON.stringify drops the sign of -0.
           const result = decode(input, test.options)
           expect(result).toEqual(test.expected)

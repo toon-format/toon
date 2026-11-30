@@ -10,8 +10,8 @@ details summary {
   cursor: pointer;
 }
 
-.vp-doc [class*="language-"] code {
-  color: var(--vp-c-text-1)
+.vp-doc [class*='language-'] code {
+  color: var(--vp-c-text-1);
 }
 
 .VPHomeHero .image-src {
@@ -26,7 +26,7 @@ details summary {
   }
 }
 
-@media (min-width:960px) {
+@media (min-width: 960px) {
   .VPHomeHero .image-src {
     max-width: 176px;
     max-height: 176px;

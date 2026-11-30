@@ -35,15 +35,15 @@ import { encode } from '@toon-format/toon'
 
 const toon = encode(data, {
   indentSize: 2,
-  delimiter: ','
+  delimiter: ',',
 })
 ```
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `input` | `unknown` | Any JSON-serializable value (object, array, primitive, or nested structure) |
+| Parameter | Type             | Description                                                                         |
+| --------- | ---------------- | ----------------------------------------------------------------------------------- |
+| `input`   | `unknown`        | Any JSON-serializable value (object, array, primitive, or nested structure)         |
 | `options` | `EncodeOptions?` | Optional encoding options (see [Configuration Reference](#configuration-reference)) |
 
 #### Return Value
@@ -54,19 +54,19 @@ Returns a TOON-formatted string with no trailing newline or spaces.
 
 Non-JSON-serializable values are normalized before encoding:
 
-| Input | Output |
-|-------|--------|
-| `Object` with `toJSON()` method | Result of calling `toJSON()`, recursively normalized |
-| Finite number in `[1e-6, 1e21)` (or zero) | Canonical decimal (e.g., `1e6` → `1000000`, `-0` → `0`) |
-| Finite number outside that range | Exponent form permitted (e.g., `1e-7`, `1e+21`) |
-| `NaN`, `Infinity`, `-Infinity` | `null` |
-| `BigInt` (within safe range) | Number |
-| `BigInt` (out of range) | Quoted decimal string (e.g., `"9007199254740993"`) |
-| `Date` | ISO string in quotes (e.g., `"2025-01-01T00:00:00.000Z"`) |
-| Empty slot in a sparse array | `null` |
-| `Set` | Array of normalized values |
-| `Map` | Object with `String(key)` keys |
-| `undefined`, `function`, `symbol` | `null` |
+| Input                                     | Output                                                    |
+| ----------------------------------------- | --------------------------------------------------------- |
+| `Object` with `toJSON()` method           | Result of calling `toJSON()`, recursively normalized      |
+| Finite number in `[1e-6, 1e21)` (or zero) | Canonical decimal (e.g., `1e6` → `1000000`, `-0` → `0`)   |
+| Finite number outside that range          | Exponent form permitted (e.g., `1e-7`, `1e+21`)           |
+| `NaN`, `Infinity`, `-Infinity`            | `null`                                                    |
+| `BigInt` (within safe range)              | Number                                                    |
+| `BigInt` (out of range)                   | Quoted decimal string (e.g., `"9007199254740993"`)        |
+| `Date`                                    | ISO string in quotes (e.g., `"2025-01-01T00:00:00.000Z"`) |
+| Empty slot in a sparse array              | `null`                                                    |
+| `Set`                                     | Array of normalized values                                |
+| `Map`                                     | Object with `String(key)` keys                            |
+| `undefined`, `function`, `symbol`         | `null`                                                    |
 
 ::: info
 TOON itself doesn't specify how `Date` should be encoded – the spec leaves this to implementations. This library emits an ISO 8601 string in quotes; other implementations may choose differently.
@@ -79,7 +79,7 @@ import { encode } from '@toon-format/toon'
 
 const items = [
   { sku: 'A1', qty: 2, price: 9.99 },
-  { sku: 'B2', qty: 1, price: 14.5 }
+  { sku: 'B2', qty: 1, price: 14.5 },
 ]
 
 console.log(encode({ items }))
@@ -117,9 +117,9 @@ const lineArray = Array.from(encodeLines(data))
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `input` | `unknown` | Any JSON-serializable value (object, array, primitive, or nested structure) |
+| Parameter | Type             | Description                                                                         |
+| --------- | ---------------- | ----------------------------------------------------------------------------------- |
+| `input`   | `unknown`        | Any JSON-serializable value (object, array, primitive, or nested structure)         |
 | `options` | `EncodeOptions?` | Optional encoding options (see [Configuration Reference](#configuration-reference)) |
 
 #### Return Value
@@ -128,6 +128,7 @@ Returns an `Iterable<string>` that yields TOON lines one at a time. **Each yield
 
 ::: info Relationship to `encode()`
 `encode(value, options)` is equivalent to:
+
 ```ts
 Array.from(encodeLines(value, options)).join('\n')
 ```
@@ -143,8 +144,8 @@ const data = {
   items: Array.from({ length: 100000 }, (_, i) => ({
     id: i,
     name: `Item ${i}`,
-    value: Math.random()
-  }))
+    value: Math.random(),
+  })),
 }
 
 // Stream large dataset to file
@@ -162,20 +163,16 @@ The `replacer` option allows you to transform or filter values during encoding. 
 #### Type Signature
 
 ```ts
-type EncodeReplacer = (
-  key: string,
-  value: JsonValue,
-  path: readonly (string | number)[]
-) => unknown
+type EncodeReplacer = (key: string, value: JsonValue, path: readonly (string | number)[]) => unknown
 ```
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `key` | `string` | Property name, array index (as string), or empty string for root |
-| `value` | `JsonValue` | The normalized value at this location |
-| `path` | `readonly (string \| number)[]` | Path from root to current value |
+| Parameter | Type                            | Description                                                      |
+| --------- | ------------------------------- | ---------------------------------------------------------------- |
+| `key`     | `string`                        | Property name, array index (as string), or empty string for root |
+| `value`   | `JsonValue`                     | The normalized value at this location                            |
+| `path`    | `readonly (string \| number)[]` | Path from root to current value                                  |
 
 #### Return Value
 
@@ -192,12 +189,11 @@ type EncodeReplacer = (
 import { encode } from '@toon-format/toon'
 
 const data = {
-  user: { name: 'Ada', password: 'secret123', email: 'ada@example.com' }
+  user: { name: 'Ada', password: 'secret123', email: 'ada@example.com' },
 }
 
 function replacer(key, value) {
-  if (key === 'password')
-    return undefined
+  if (key === 'password') return undefined
   return value
 }
 
@@ -218,8 +214,7 @@ user:
 const data = { user: 'alice', role: 'admin' }
 
 function replacer(key, value) {
-  if (typeof value === 'string')
-    return value.toUpperCase()
+  if (typeof value === 'string') return value.toUpperCase()
   return value
 }
 
@@ -238,7 +233,7 @@ role: ADMIN
 ```ts
 const data = {
   metadata: { created: '2025-01-01' },
-  user: { created: '2025-01-02' }
+  user: { created: '2025-01-02' },
 }
 
 function replacer(key, value, path) {
@@ -263,6 +258,7 @@ user:
 
 ::: info Replacer Execution Order
 The replacer is called in a depth-first manner:
+
 1. Root value first (key = `''`, path = `[]`)
 2. Then each property/element (with proper key and path)
 3. Values are re-normalized after replacement
@@ -283,9 +279,11 @@ import { encode, escapeString, rawString } from '@toon-format/toon'
 const data = { name: 'Ada', age: 30 }
 
 // Always-quote mode: wrap every leaf in quotes
-console.log(encode(data, {
-  replacer: (key, value) => rawString(`"${escapeString(String(value))}"`)
-}))
+console.log(
+  encode(data, {
+    replacer: (key, value) => rawString(`"${escapeString(String(value))}"`),
+  }),
+)
 ```
 
 **Output:**
@@ -326,15 +324,15 @@ import { decode } from '@toon-format/toon'
 
 const data = decode(toon, {
   indentSize: 2,
-  strict: true
+  strict: true,
 })
 ```
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `input` | `string` | A TOON-formatted string to parse |
+| Parameter | Type             | Description                                                                         |
+| --------- | ---------------- | ----------------------------------------------------------------------------------- |
+| `input`   | `string`         | A TOON-formatted string to parse                                                    |
 | `options` | `DecodeOptions?` | Optional decoding options (see [Configuration Reference](#configuration-reference)) |
 
 #### Return Value
@@ -377,10 +375,10 @@ Useful when you already have lines as an array or iterable (e.g., from file stre
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `lines` | `Iterable<string>` | Iterable of TOON lines (without trailing newlines) |
-| `options` | `DecodeOptions?` | Optional decoding configuration (see [Configuration Reference](#configuration-reference)) |
+| Parameter | Type               | Description                                                                               |
+| --------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| `lines`   | `Iterable<string>` | Iterable of TOON lines (without trailing newlines)                                        |
+| `options` | `DecodeOptions?`   | Optional decoding configuration (see [Configuration Reference](#configuration-reference)) |
 
 #### Return Value
 
@@ -416,12 +414,12 @@ console.log(value)
 
 ### Choosing the Right Decoder
 
-| Function | Input | Output | Async | Use When |
-|----------|-------|--------|-------|----------|
-| `decode()` | String | Value | No | You have a complete TOON string |
-| `decodeFromLines()` | Lines | Value | No | You have lines and want the full value |
-| `decodeStreamSync()` | Lines | Events | No | You need event-by-event processing (sync) |
-| `decodeStream()` | Lines | Events | Yes | You need event-by-event processing (async) |
+| Function             | Input  | Output | Async | Use When                                   |
+| -------------------- | ------ | ------ | ----- | ------------------------------------------ |
+| `decode()`           | String | Value  | No    | You have a complete TOON string            |
+| `decodeFromLines()`  | Lines  | Value  | No    | You have lines and want the full value     |
+| `decodeStreamSync()` | Lines  | Events | No    | You need event-by-event processing (sync)  |
+| `decodeStream()`     | Lines  | Events | Yes   | You need event-by-event processing (async) |
 
 ::: info Key Differences
 - **Value vs. Events**: Functions ending in `Stream` yield events without building the full value in memory.
@@ -442,9 +440,9 @@ This is a low-level API that returns individual parse events. For most use cases
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `lines` | `Iterable<string>` | Iterable of TOON lines (without trailing newlines) |
+| Parameter | Type                   | Description                                                                                         |
+| --------- | ---------------------- | --------------------------------------------------------------------------------------------------- |
+| `lines`   | `Iterable<string>`     | Iterable of TOON lines (without trailing newlines)                                                  |
 | `options` | `DecodeStreamOptions?` | Optional streaming decoding configuration (see [Configuration Reference](#configuration-reference)) |
 
 #### Return Value
@@ -497,10 +495,10 @@ Useful for processing file streams, network responses, or other async sources wh
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `source` | `AsyncIterable<string>` \| `Iterable<string>` | Async or sync iterable of TOON lines (without trailing newlines) |
-| `options` | `DecodeStreamOptions?` | Optional streaming decoding configuration (see [Configuration Reference](#configuration-reference)) |
+| Parameter | Type                                          | Description                                                                                         |
+| --------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `source`  | `AsyncIterable<string>` \| `Iterable<string>` | Async or sync iterable of TOON lines (without trailing newlines)                                    |
+| `options` | `DecodeStreamOptions?`                        | Optional streaming decoding configuration (see [Configuration Reference](#configuration-reference)) |
 
 #### Return Value
 
@@ -536,13 +534,13 @@ import { ToonDecodeError } from '@toon-format/toon'
 
 #### Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `name` | `'ToonDecodeError'` | Discriminator – `error.name === 'ToonDecodeError'` |
-| `message` | `string` | Human-readable message; prefixed with `Line N: ` when a line is known |
-| `line` | `number?` | 1-based line number where the error was detected |
-| `source` | `string?` | Raw source line (including its leading whitespace) |
-| `cause` | `unknown?` | The original error when the decoder enriched a lower-level parser failure |
+| Field     | Type                | Description                                                               |
+| --------- | ------------------- | ------------------------------------------------------------------------- |
+| `name`    | `'ToonDecodeError'` | Discriminator – `error.name === 'ToonDecodeError'`                        |
+| `message` | `string`            | Human-readable message; prefixed with `Line N: ` when a line is known     |
+| `line`    | `number?`           | 1-based line number where the error was detected                          |
+| `source`  | `string?`           | Raw source line (including its leading whitespace)                        |
+| `cause`   | `unknown?`          | The original error when the decoder enriched a lower-level parser failure |
 
 The `line` and `source` fields are populated for every error that has line context – essentially every parse error during normal decoding. The `cause` chain points back to the underlying `SyntaxError` or `TypeError` thrown by the token-level parser, so debuggers and verbose loggers can show the original frame.
 
@@ -553,15 +551,13 @@ import { decode, ToonDecodeError } from '@toon-format/toon'
 
 try {
   decode('a:\n\tb: 1')
-}
-catch (error) {
+} catch (error) {
   if (error instanceof ToonDecodeError) {
     console.error(`Line ${error.line}:`, error.source)
     console.error(error.message)
     // Line 2: 	b: 1
     // Line 2: Tabs are not allowed in indentation in strict mode
-  }
-  else {
+  } else {
     throw error
   }
 }
@@ -577,11 +573,11 @@ catch (error) {
 
 Configuration for [`encode()`](#encode-input-options) and [`encodeLines()`](#encodelines-input-options):
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `indentSize` | `number` | `2` | Number of spaces per indentation level (integer, at least 1) |
-| `delimiter` | `','` \| `'\t'` \| `'\|'` | `','` | Delimiter for array values and tabular rows |
-| `replacer` | `EncodeReplacer` | `undefined` | Optional hook to transform or omit values before encoding (see [Replacer Function](#replacer-function)) |
+| Option       | Type                      | Default     | Description                                                                                             |
+| ------------ | ------------------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
+| `indentSize` | `number`                  | `2`         | Number of spaces per indentation level (integer, at least 1)                                            |
+| `delimiter`  | `','` \| `'\t'` \| `'\|'` | `','`       | Delimiter for array values and tabular rows                                                             |
+| `replacer`   | `EncodeReplacer`          | `undefined` | Optional hook to transform or omit values before encoding (see [Replacer Function](#replacer-function)) |
 
 **Delimiter options:**
 
@@ -607,10 +603,10 @@ See [Delimiter Options](/guide/format-overview#delimiter-options) for guidance o
 
 Configuration for [`decode()`](#decode-input-options) and [`decodeFromLines()`](#decodefromlines-lines-options):
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `indentSize` | `number` | `2` | Expected number of spaces per indentation level (integer, at least 1) |
-| `strict` | `boolean` | `true` | Throw where `false` applies the five §14.4 recoveries listed below |
+| Option       | Type      | Default | Description                                                           |
+| ------------ | --------- | ------- | --------------------------------------------------------------------- |
+| `indentSize` | `number`  | `2`     | Expected number of spaces per indentation level (integer, at least 1) |
+| `strict`     | `boolean` | `true`  | Throw where `false` applies the five §14.4 recoveries listed below    |
 
 By default, the decoder validates input:
 
@@ -636,10 +632,10 @@ Set `strict: false` to apply the five recoveries of §14.4 instead: a declared `
 
 Configuration for [`decodeStreamSync()`](#decodestreamsync-lines-options) and [`decodeStream()`](#decodestream-source-options):
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `indentSize` | `number` | `2` | Expected number of spaces per indentation level (integer, at least 1) |
-| `strict` | `boolean` | `true` | Same as in [`DecodeOptions`](#decodeoptions) |
+| Option       | Type      | Default | Description                                                           |
+| ------------ | --------- | ------- | --------------------------------------------------------------------- |
+| `indentSize` | `number`  | `2`     | Expected number of spaces per indentation level (integer, at least 1) |
+| `strict`     | `boolean` | `true`  | Same as in [`DecodeOptions`](#decodeoptions)                          |
 
 ## TypeScript Types
 
@@ -648,13 +644,13 @@ Configuration for [`decodeStreamSync()`](#decodestreamsync-lines-options) and [`
 Events emitted by [`decodeStreamSync()`](#decodestreamsync-lines-options) and [`decodeStream()`](#decodestream-source-options):
 
 ```ts
-type JsonStreamEvent
-  = | { type: 'startObject' }
-    | { type: 'endObject' }
-    | { type: 'startArray', length: number }
-    | { type: 'endArray' }
-    | { type: 'key', key: string }
-    | { type: 'primitive', value: JsonPrimitive }
+type JsonStreamEvent =
+  | { type: 'startObject' }
+  | { type: 'endObject' }
+  | { type: 'startArray'; length: number }
+  | { type: 'endArray' }
+  | { type: 'key'; key: string }
+  | { type: 'primitive'; value: JsonPrimitive }
 ```
 
 ### Delimiters
@@ -666,20 +662,20 @@ DEFAULT_DELIMITER // ','
 DELIMITERS // { comma: ',', tab: '\t', pipe: '|' }
 ```
 
-| Export | Description |
-|--------|-------------|
+| Export              | Description                                                       |
+| ------------------- | ----------------------------------------------------------------- |
 | `DEFAULT_DELIMITER` | The default delimiter character (`,`) used when none is specified |
-| `DELIMITERS` | Frozen record mapping delimiter names to their characters |
-| `Delimiter` | Type union of valid delimiter characters: `',' \| '\t' \| '\|'` |
-| `DelimiterKey` | Type union of delimiter names: `'comma' \| 'tab' \| 'pipe'` |
+| `DELIMITERS`        | Frozen record mapping delimiter names to their characters         |
+| `Delimiter`         | Type union of valid delimiter characters: `',' \| '\t' \| '\|'`   |
+| `DelimiterKey`      | Type union of delimiter names: `'comma' \| 'tab' \| 'pipe'`       |
 
 ### Option Types
 
-| Export | Description |
-|--------|-------------|
-| `EncodeOptions` | Options accepted by [`encode()`](#encode-input-options) and [`encodeLines()`](#encodelines-input-options) |
-| `DecodeOptions` | Options accepted by [`decode()`](#decode-input-options) and [`decodeFromLines()`](#decodefromlines-lines-options) |
-| `DecodeStreamOptions` | Options accepted by [`decodeStreamSync()`](#decodestreamsync-lines-options) and [`decodeStream()`](#decodestream-source-options) |
-| `EncodeReplacer` | Signature of the [replacer function](#replacer-function) |
-| `ResolvedEncodeOptions` | `EncodeOptions` after defaults are applied (advanced) |
-| `ResolvedDecodeOptions` | `DecodeOptions` after defaults are applied (advanced) |
+| Export                  | Description                                                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `EncodeOptions`         | Options accepted by [`encode()`](#encode-input-options) and [`encodeLines()`](#encodelines-input-options)                        |
+| `DecodeOptions`         | Options accepted by [`decode()`](#decode-input-options) and [`decodeFromLines()`](#decodefromlines-lines-options)                |
+| `DecodeStreamOptions`   | Options accepted by [`decodeStreamSync()`](#decodestreamsync-lines-options) and [`decodeStream()`](#decodestream-source-options) |
+| `EncodeReplacer`        | Signature of the [replacer function](#replacer-function)                                                                         |
+| `ResolvedEncodeOptions` | `EncodeOptions` after defaults are applied (advanced)                                                                            |
+| `ResolvedDecodeOptions` | `DecodeOptions` after defaults are applied (advanced)                                                                            |

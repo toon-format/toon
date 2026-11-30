@@ -2,7 +2,12 @@
 import type { Delimiter, EncodeOptions } from '../../../../packages/toon/src'
 import { useClipboard, useDebounceFn } from '@vueuse/core'
 import { unzlibSync, zlibSync } from 'fflate'
-import { base64ToUint8Array, stringToUint8Array, uint8ArrayToBase64, uint8ArrayToString } from 'uint8array-extras'
+import {
+  base64ToUint8Array,
+  stringToUint8Array,
+  uint8ArrayToBase64,
+  uint8ArrayToString,
+} from 'uint8array-extras'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 import { DEFAULT_DELIMITER, encode } from '../../../../packages/toon/src'
@@ -49,13 +54,13 @@ const PRESETS = {
       {
         orderId: 'ORD-002',
         customer: { name: 'Bob Smith', country: 'UK' },
-        total: 45.00,
+        total: 45.0,
         status: 'delivered',
       },
       {
         orderId: 'ORD-003',
         customer: { name: 'Cleo Faron', country: 'FR' },
-        total: 249.00,
+        total: 249.0,
         status: 'pending',
       },
     ],
@@ -69,27 +74,57 @@ const PRESETS = {
   },
   metrics: {
     metrics: [
-      { date: '2025-01-01', views: 5200, clicks: 180, conversions: 24, revenue: 2890.50 },
-      { date: '2025-01-02', views: 6100, clicks: 220, conversions: 31, revenue: 3450.00 },
+      { date: '2025-01-01', views: 5200, clicks: 180, conversions: 24, revenue: 2890.5 },
+      { date: '2025-01-02', views: 6100, clicks: 220, conversions: 31, revenue: 3450.0 },
       { date: '2025-01-03', views: 4800, clicks: 165, conversions: 19, revenue: 2100.25 },
-      { date: '2025-01-04', views: 5900, clicks: 205, conversions: 28, revenue: 3200.00 },
+      { date: '2025-01-04', views: 5900, clicks: 205, conversions: 28, revenue: 3200.0 },
     ],
   },
   events: {
     logs: [
-      { timestamp: '2025-01-15T10:23:45Z', level: 'info', endpoint: '/api/users', statusCode: 200, responseTime: 45 },
-      { timestamp: '2025-01-15T10:24:12Z', level: 'error', endpoint: '/api/orders', statusCode: 500, responseTime: 120, error: { message: 'Database timeout', retryable: true } },
-      { timestamp: '2025-01-15T10:25:03Z', level: 'info', endpoint: '/api/products', statusCode: 200, responseTime: 32 },
-      { timestamp: '2025-01-15T10:26:47Z', level: 'warn', endpoint: '/api/payment', statusCode: 429, responseTime: 5, error: { message: 'Rate limit exceeded', retryable: true } },
+      {
+        timestamp: '2025-01-15T10:23:45Z',
+        level: 'info',
+        endpoint: '/api/users',
+        statusCode: 200,
+        responseTime: 45,
+      },
+      {
+        timestamp: '2025-01-15T10:24:12Z',
+        level: 'error',
+        endpoint: '/api/orders',
+        statusCode: 500,
+        responseTime: 120,
+        error: { message: 'Database timeout', retryable: true },
+      },
+      {
+        timestamp: '2025-01-15T10:25:03Z',
+        level: 'info',
+        endpoint: '/api/products',
+        statusCode: 200,
+        responseTime: 32,
+      },
+      {
+        timestamp: '2025-01-15T10:26:47Z',
+        level: 'warn',
+        endpoint: '/api/payment',
+        statusCode: 429,
+        responseTime: 5,
+        error: { message: 'Rate limit exceeded', retryable: true },
+      },
     ],
   },
 } as const
-const DELIMITER_OPTIONS: { value: Delimiter, label: string }[] = [
+const DELIMITER_OPTIONS: { value: Delimiter; label: string }[] = [
   { value: ',', label: 'Comma (,)' },
   { value: '\t', label: 'Tab (\\t)' },
   { value: '|', label: 'Pipe (|)' },
 ]
-const JSON_FORMAT_OPTIONS: { value: JsonFormat, label: string, indent: string | number | undefined }[] = [
+const JSON_FORMAT_OPTIONS: {
+  value: JsonFormat
+  label: string
+  indent: string | number | undefined
+}[] = [
   { value: 'pretty-2', label: 'Pretty (2 spaces)', indent: 2 },
   { value: 'pretty-4', label: 'Pretty (4 spaces)', indent: 4 },
   { value: 'pretty-tab', label: 'Pretty (tabs)', indent: '\t' },
@@ -102,15 +137,14 @@ const SHARE_URL_LIMIT = 8 * 1024
 const inputText = ref(DEFAULT_JSON)
 const inputFormat = ref<InputFormat>('json')
 const jsonFormat = ref<JsonFormat>('pretty-2')
-const currentFormatIndent = computed(() =>
-  JSON_FORMAT_OPTIONS.find(opt => opt.value === jsonFormat.value)?.indent,
+const currentFormatIndent = computed(
+  () => JSON_FORMAT_OPTIONS.find((opt) => opt.value === jsonFormat.value)?.indent,
 )
 const formattedInput = computed(() => {
   try {
     const data = parseInput(inputText.value, inputFormat.value)
     return inputFormat.value === 'yaml' ? stringifyInputYaml(data) : formatJson(data)
-  }
-  catch {
+  } catch {
     return inputText.value
   }
 })
@@ -130,8 +164,7 @@ const encodingResult = computed(() => {
       }),
       error: undefined,
     }
-  }
-  catch (error) {
+  } catch (error) {
     const fallback = inputFormat.value === 'yaml' ? 'Invalid YAML' : 'Invalid JSON'
     return {
       output: '',
@@ -145,15 +178,12 @@ const error = computed(() => encodingResult.value.error)
 
 // #region Token analysis
 const tokenizer = shallowRef<typeof import('gpt-tokenizer') | undefined>()
-const inputTokens = computed(() =>
-  tokenizer.value?.encode(formattedInput.value).length,
-)
+const inputTokens = computed(() => tokenizer.value?.encode(formattedInput.value).length)
 const toonTokens = computed(() =>
   tokenizer.value && toonOutput.value ? tokenizer.value.encode(toonOutput.value).length : undefined,
 )
 const tokenSavings = computed(() => {
-  if (!inputTokens.value || !toonTokens.value)
-    return
+  if (!inputTokens.value || !toonTokens.value) return
 
   const diff = inputTokens.value - toonTokens.value
   const percent = Math.abs((diff / inputTokens.value) * 100).toFixed(1)
@@ -186,30 +216,25 @@ watch([inputText, delimiter, indent, jsonFormat, inputFormat], () => {
 })
 
 watch(jsonFormat, () => {
-  if (inputFormat.value !== 'json')
-    return
+  if (inputFormat.value !== 'json') return
   try {
     inputText.value = formatJson(JSON.parse(inputText.value))
-  }
-  catch {}
+  } catch {}
 })
 
 watch(inputFormat, (next, prev) => {
-  if (prev === next)
-    return
+  if (prev === next) return
   try {
     const data = parseInput(inputText.value, prev)
     inputText.value = next === 'yaml' ? stringifyInputYaml(data) : formatJson(data)
-  }
-  catch {}
+  } catch {}
 })
 
 onMounted(() => {
   loadTokenizer()
 
   const hash = window.location.hash.slice(1)
-  if (!hash)
-    return
+  if (!hash) return
 
   const state = decodeState(hash)
   if (state) {
@@ -243,10 +268,8 @@ function decodeState(hash: string) {
     const bytes = base64ToUint8Array(hash)
     const decompressedData = unzlibSync(bytes)
     const decodedData = uint8ArrayToString(decompressedData)
-    if (decodedData)
-      return JSON.parse(decodedData) as PlaygroundState
-  }
-  catch {}
+    if (decodedData) return JSON.parse(decodedData) as PlaygroundState
+  } catch {}
 }
 
 function loadPreset(name: keyof typeof PRESETS) {
@@ -255,8 +278,7 @@ function loadPreset(name: keyof typeof PRESETS) {
 }
 
 async function copyShareUrl() {
-  if (!canShareState.value)
-    return
+  if (!canShareState.value) return
 
   await navigator.clipboard.writeText(window.location.href)
   hasCopiedUrl.value = true
@@ -279,12 +301,8 @@ async function loadTokenizer() {
       <div class="options-bar">
         <VPInput id="inputFormat" label="Input format">
           <select id="inputFormat" v-model="inputFormat">
-            <option value="json">
-              JSON
-            </option>
-            <option value="yaml">
-              YAML
-            </option>
+            <option value="json">JSON</option>
+            <option value="yaml">YAML</option>
           </select>
         </VPInput>
 
@@ -297,35 +315,22 @@ async function loadTokenizer() {
         </VPInput>
 
         <VPInput id="indent" label="Indent">
-          <input
-            id="indent"
-            v-model.number="indent"
-            type="number"
-            min="0"
-            max="8"
-          >
+          <input id="indent" v-model.number="indent" type="number" min="0" max="8" />
         </VPInput>
 
         <VPInput id="preset" label="Preset">
-          <select id="preset" @change="(e) => loadPreset((e.target as HTMLSelectElement).value as keyof typeof PRESETS)">
-            <option value="" disabled selected>
-              Load example…
-            </option>
-            <option value="weather">
-              Weather (mixed structure)
-            </option>
-            <option value="orders">
-              Orders (nested field groups)
-            </option>
-            <option value="environments">
-              Environments (keyed tabular)
-            </option>
-            <option value="metrics">
-              Metrics (tabular data)
-            </option>
-            <option value="events">
-              Events (semi-uniform)
-            </option>
+          <select
+            id="preset"
+            @change="
+              (e) => loadPreset((e.target as HTMLSelectElement).value as keyof typeof PRESETS)
+            "
+          >
+            <option value="" disabled selected>Load example…</option>
+            <option value="weather">Weather (mixed structure)</option>
+            <option value="orders">Orders (nested field groups)</option>
+            <option value="environments">Environments (keyed tabular)</option>
+            <option value="metrics">Metrics (tabular data)</option>
+            <option value="events">Events (semi-uniform)</option>
           </select>
         </VPInput>
 
@@ -353,9 +358,7 @@ async function loadTokenizer() {
           @click="copyShareUrl"
         >
           <span class="vpi-link" :class="[hasCopiedUrl && 'check']" aria-hidden="true" />
-          <template v-if="!canShareState">
-            Too large to share
-          </template>
+          <template v-if="!canShareState"> Too large to share </template>
           <template v-else>
             {{ hasCopiedUrl ? 'Copied!' : 'Share' }}
           </template>
@@ -366,9 +369,13 @@ async function loadTokenizer() {
         <!-- Input -->
         <div class="editor-pane">
           <div class="pane-header">
-            <span class="pane-title">{{ inputFormat === 'yaml' ? 'YAML Input' : 'JSON Input' }}</span>
+            <span class="pane-title">{{
+              inputFormat === 'yaml' ? 'YAML Input' : 'JSON Input'
+            }}</span>
             <span class="pane-stats">
-              <span class="stat-primary" title="Token count of the formatted input">{{ inputTokens ?? '…' }} tokens</span>
+              <span class="stat-primary" title="Token count of the formatted input"
+                >{{ inputTokens ?? '…' }} tokens</span
+              >
               <span class="stat-secondary">{{ formattedInput.length }} chars</span>
             </span>
           </div>
@@ -389,7 +396,11 @@ async function loadTokenizer() {
           <div class="pane-header">
             <span class="pane-title">
               TOON Output
-              <span v-if="tokenSavings" class="savings-badge" :class="[!tokenSavings.isSavings && 'increase']">
+              <span
+                v-if="tokenSavings"
+                class="savings-badge"
+                :class="[!tokenSavings.isSavings && 'increase']"
+              >
                 {{ tokenSavings.sign }}{{ tokenSavings.percent }}%
               </span>
             </span>
@@ -511,7 +522,9 @@ async function loadTokenizer() {
   background: var(--vp-c-bg);
   border: 1px solid var(--vp-c-border);
   border-radius: 6px;
-  transition: border-color 0.25s, color 0.25s;
+  transition:
+    border-color 0.25s,
+    color 0.25s;
   margin-left: auto;
 }
 
@@ -644,7 +657,10 @@ async function loadTokenizer() {
   background-position: 50%;
   background-size: 20px;
   background-repeat: no-repeat;
-  transition: border-color 0.25s, background-color 0.25s, opacity 0.25s;
+  transition:
+    border-color 0.25s,
+    background-color 0.25s,
+    opacity 0.25s;
 }
 
 .editor-output:hover .copy-button,
@@ -697,7 +713,7 @@ async function loadTokenizer() {
   content: var(--vp-code-copy-copied-text-content);
 }
 
-.copy-button[aria-pressed="true"] {
+.copy-button[aria-pressed='true'] {
   opacity: 1;
 }
 

@@ -91,12 +91,12 @@ stations:
 
 :::
 
-| Encoding | Tokens | Lines |
-| --- | --- | --- |
-| JSON, compact | 162 | 1 |
-| JSON, 2-space indent | 301 | 57 |
-| TOON v3 | 204 | 37 |
-| **TOON v4** | **128** | **13** |
+| Encoding             | Tokens  | Lines  |
+| -------------------- | ------- | ------ |
+| JSON, compact        | 162     | 1      |
+| JSON, 2-space indent | 301     | 57     |
+| TOON v3              | 204     | 37     |
+| **TOON v4**          | **128** | **13** |
 
 Counted with `gpt-tokenizer` on `o200k_base`.
 
@@ -129,7 +129,7 @@ Proposed in [spec#46](https://github.com/toon-format/spec/issues/46) by [@Turtle
 
 ## Keyed Tabular Form
 
-The other half of the problem: an object whose *values* are uniform objects. `stations` is a lookup table, but v3 wrote it out one key at a time.
+The other half of the problem: an object whose _values_ are uniform objects. `stations` is a lookup table, but v3 wrote it out one key at a time.
 
 v4 collapses it into a table whose rows carry their own keys. A colon directly after the length – `[3:]` – marks the keyed form, and the field list is required:
 
@@ -192,7 +192,7 @@ Decoder-side rules that do not change how documents look:
 
 Three things to check, in this order:
 
-1. **Update decoders before encoders.** Nested field groups fail loudly on a v3 decoder in either mode. Keyed tabular output is the dangerous one: a strict v3 decoder fails cleanly, but a non-strict v3 decoder mis-decodes it *silently*.
+1. **Update decoders before encoders.** Nested field groups fail loudly on a v3 decoder in either mode. Keyed tabular output is the dangerous one: a strict v3 decoder fails cleanly, but a non-strict v3 decoder mis-decodes it _silently_.
 2. **Scan stored v3 documents for `/^ *#/` and for skipped indentation levels.** Comments are the only v4 change that alters the decoded meaning of otherwise-valid v3 output: a `#`-leading line now reads as a comment. A `#`-leading root scalar disappears silently; inside a tabular array the row count no longer matches, so you get an error instead. The fix for both: re-encode under v4, which quotes the string and decodes identically under both versions. Separately, a document that skips an indentation level is now a strict-mode error – hand-authored files only, since no encoder ever produced one.
 3. **Remove the deleted options** from encoder and decoder calls and from CLI invocations.
 
@@ -200,7 +200,7 @@ Three things to check, in this order:
 
 No syntax changes, and `@toon-format/toon` output is byte-identical between v4.0 and v4.1.
 
-What changed is what the spec *requires* of an encoder, which matters if you maintain your own. Tabular form is now mandatory wherever detection succeeds and the position permits a fields-bearing header, and empty arrays must be written `key: []`, never the legacy `key[0]:`. Decoders still accept everything a v4.0 encoder could produce.
+What changed is what the spec _requires_ of an encoder, which matters if you maintain your own. Tabular form is now mandatory wherever detection succeeds and the position permits a fields-bearing header, and empty arrays must be written `key: []`, never the legacy `key[0]:`. Decoders still accept everything a v4.0 encoder could produce.
 
 **New API.** `rawString()` marks a value to be emitted verbatim from a replacer, bypassing quoting and number detection; `escapeString()` is now exported. See the [API reference](/reference/api). Contributed by [@yilmazhasan](https://github.com/yilmazhasan) in [toon#321](https://github.com/toon-format/toon/pull/321).
 

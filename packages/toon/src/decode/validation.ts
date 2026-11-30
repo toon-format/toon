@@ -12,10 +12,10 @@ export function assertExpectedCount(
   line: ParsedLine,
 ): void {
   if (actual !== expected) {
-    throw new ToonDecodeError(
-      `Expected ${expected} ${itemType}, but got ${actual}`,
-      { line: line.lineNumber, source: line.raw },
-    )
+    throw new ToonDecodeError(`Expected ${expected} ${itemType}, but got ${actual}`, {
+      line: line.lineNumber,
+      source: line.raw,
+    })
   }
 }
 
@@ -25,10 +25,10 @@ export function validateNoExtraListItems(
   expectedCount: number,
 ): void {
   if (nextLine?.depth === itemDepth && nextLine.content.startsWith(LIST_ITEM_PREFIX)) {
-    throw new ToonDecodeError(
-      `Expected ${expectedCount} list-form items, but found more`,
-      { line: nextLine.lineNumber, source: nextLine.raw },
-    )
+    throw new ToonDecodeError(`Expected ${expectedCount} list-form items, but found more`, {
+      line: nextLine.lineNumber,
+      source: nextLine.raw,
+    })
   }
 }
 
@@ -38,14 +38,14 @@ export function validateNoExtraTabularRows(
   header: ArrayHeaderInfo,
 ): void {
   if (
-    nextLine?.depth === rowDepth
-    && !nextLine.content.startsWith(LIST_ITEM_PREFIX)
-    && isDataRow(nextLine.content, header.delimiter)
+    nextLine?.depth === rowDepth &&
+    !nextLine.content.startsWith(LIST_ITEM_PREFIX) &&
+    isDataRow(nextLine.content, header.delimiter)
   ) {
-    throw new ToonDecodeError(
-      `Expected ${header.length} tabular rows, but found more`,
-      { line: nextLine.lineNumber, source: nextLine.raw },
-    )
+    throw new ToonDecodeError(`Expected ${header.length} tabular rows, but found more`, {
+      line: nextLine.lineNumber,
+      source: nextLine.raw,
+    })
   }
 }
 
@@ -55,18 +55,16 @@ export function validateNoBlankLinesInRange(
   blankLines: BlankLineInfo[],
   context: string,
 ): void {
-  if (startLine === undefined || endLine === undefined)
-    return
+  if (startLine === undefined || endLine === undefined) return
 
   const firstBlank = blankLines.find(
-    blank => blank.lineNumber > startLine && blank.lineNumber < endLine,
+    (blank) => blank.lineNumber > startLine && blank.lineNumber < endLine,
   )
 
   if (firstBlank) {
-    throw new ToonDecodeError(
-      `Blank lines inside ${context} are not allowed in strict mode`,
-      { line: firstBlank.lineNumber },
-    )
+    throw new ToonDecodeError(`Blank lines inside ${context} are not allowed in strict mode`, {
+      line: firstBlank.lineNumber,
+    })
   }
 }
 

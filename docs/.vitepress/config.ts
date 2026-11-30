@@ -87,13 +87,13 @@ export default defineConfig({
       '/ecosystem/': sidebarPrimary(),
     },
 
-    socialLinks: [
-      { icon: 'github', link: github },
-    ],
+    socialLinks: [{ icon: 'github', link: github }],
 
     footer: {
-      message: 'Released under the <a href="https://opensource.org/licenses/MIT" target="_blank">MIT License</a>.',
-      copyright: 'Copyright © 2025-PRESENT <a href="https://johann.schopplich.com" target="_blank">Johann Schopplich</a>',
+      message:
+        'Released under the <a href="https://opensource.org/licenses/MIT" target="_blank">MIT License</a>.',
+      copyright:
+        'Copyright © 2025-PRESENT <a href="https://johann.schopplich.com" target="_blank">Johann Schopplich</a>',
     },
 
     search: {
@@ -116,7 +116,7 @@ function sidebarPrimary(): DefaultTheme.SidebarItem[] {
       items: [
         { text: 'Getting Started', link: '/guide/getting-started' },
         { text: 'Format Overview', link: '/guide/format-overview' },
-        { text: 'What\'s New in v4', link: '/guide/whats-new-in-v4' },
+        { text: "What's New in v4", link: '/guide/whats-new-in-v4' },
         { text: 'Using TOON with LLMs', link: '/guide/llm-prompts' },
         { text: 'Benchmarks', link: '/guide/benchmarks' },
       ],

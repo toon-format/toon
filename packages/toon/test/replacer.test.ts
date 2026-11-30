@@ -7,8 +7,7 @@ describe('replacer function', () => {
     it('removes properties by returning undefined', () => {
       const input = { name: 'Alice', password: 'secret', email: 'alice@example.com' }
       const replacer: EncodeReplacer = (key, value) => {
-        if (key === 'password')
-          return undefined
+        if (key === 'password') return undefined
         return value
       }
 
@@ -22,8 +21,7 @@ describe('replacer function', () => {
     it('removes array elements by returning undefined', () => {
       const input = [1, 2, 3, 4, 5]
       const replacer: EncodeReplacer = (key, value) => {
-        if (typeof value === 'number' && value % 2 === 0)
-          return undefined
+        if (typeof value === 'number' && value % 2 === 0) return undefined
         return value
       }
 
@@ -41,8 +39,7 @@ describe('replacer function', () => {
         ],
       }
       const replacer: EncodeReplacer = (key, value) => {
-        if (key === 'password')
-          return undefined
+        if (key === 'password') return undefined
         return value
       }
 
@@ -62,8 +59,7 @@ describe('replacer function', () => {
     it('transforms primitive values', () => {
       const input = { name: 'alice', age: 30 }
       const replacer: EncodeReplacer = (key, value) => {
-        if (typeof value === 'string')
-          return value.toUpperCase()
+        if (typeof value === 'string') return value.toUpperCase()
         return value
       }
 
@@ -76,8 +72,13 @@ describe('replacer function', () => {
     it('transforms objects', () => {
       const input = { user: { name: 'Alice' } }
       const replacer: EncodeReplacer = (key, value, path) => {
-        if (path.length === 1 && typeof value === 'object' && value !== null && !Array.isArray(value)) {
-          return { ...value as object, _id: `${key}_123` }
+        if (
+          path.length === 1 &&
+          typeof value === 'object' &&
+          value !== null &&
+          !Array.isArray(value)
+        ) {
+          return { ...(value as object), _id: `${key}_123` }
         }
         return value
       }
@@ -93,8 +94,7 @@ describe('replacer function', () => {
     it('transforms arrays', () => {
       const input = { numbers: [1, 2, 3] }
       const replacer: EncodeReplacer = (key, value) => {
-        if (typeof value === 'number')
-          return value * 2
+        if (typeof value === 'number') return value * 2
         return value
       }
 
@@ -129,7 +129,7 @@ describe('replacer function', () => {
       const input = { name: 'Alice' }
       const replacer: EncodeReplacer = (key, value, path) => {
         if (path.length === 0) {
-          return { ...value as object, timestamp: 1234567890 }
+          return { ...(value as object), timestamp: 1234567890 }
         }
         return value
       }
@@ -143,8 +143,7 @@ describe('replacer function', () => {
     it('does not omit root when replacer returns undefined', () => {
       const input = { name: 'Alice' }
       const replacer: EncodeReplacer = (key, value, path) => {
-        if (path.length === 0)
-          return undefined
+        if (path.length === 0) return undefined
         return value
       }
 
@@ -157,8 +156,7 @@ describe('replacer function', () => {
     it('handles primitive root values', () => {
       const input = 'hello'
       const replacer: EncodeReplacer = (key, value) => {
-        if (typeof value === 'string')
-          return value.toUpperCase()
+        if (typeof value === 'string') return value.toUpperCase()
         return value
       }
 
@@ -168,7 +166,7 @@ describe('replacer function', () => {
 
     it('provides correct arguments to root call', () => {
       const input = { data: 'test' }
-      const calls: { key: string, path: (string | number)[] }[] = []
+      const calls: { key: string; path: (string | number)[] }[] = []
 
       const replacer: EncodeReplacer = (key, value, path) => {
         calls.push({ key, path: [...path] })
@@ -267,8 +265,7 @@ describe('replacer function', () => {
     it('handles null values', () => {
       const input = { value: null }
       const replacer: EncodeReplacer = (key, value) => {
-        if (value === null)
-          return 'NULL'
+        if (value === null) return 'NULL'
         return value
       }
 
@@ -280,8 +277,7 @@ describe('replacer function', () => {
     it('re-normalizes non-JsonValue returns', () => {
       const input = { date: '2025-01-01' }
       const replacer: EncodeReplacer = (key, value) => {
-        if (key === 'date')
-          return new Date(value as string)
+        if (key === 'date') return new Date(value as string)
         return value
       }
 
@@ -295,8 +291,7 @@ describe('replacer function', () => {
     it('handles all properties being filtered out', () => {
       const input = { a: 1, b: 2, c: 3 }
       const replacer: EncodeReplacer = (key, value, path) => {
-        if (path.length > 0)
-          return undefined
+        if (path.length > 0) return undefined
         return value
       }
 
@@ -309,8 +304,7 @@ describe('replacer function', () => {
     it('handles all array elements being filtered out', () => {
       const input = [1, 2, 3]
       const replacer: EncodeReplacer = (key, value, path) => {
-        if (path.length > 0)
-          return undefined
+        if (path.length > 0) return undefined
         return value
       }
 
@@ -330,8 +324,7 @@ describe('replacer function', () => {
         },
       }
       const replacer: EncodeReplacer = (key, value) => {
-        if (key === 'remove')
-          return undefined
+        if (key === 'remove') return undefined
         return value
       }
 
@@ -347,9 +340,21 @@ describe('replacer function', () => {
     })
 
     it('handles arrays with some elements removed', () => {
-      const input = { items: [{ id: 1, keep: true }, { id: 2, keep: false }, { id: 3, keep: true }] }
+      const input = {
+        items: [
+          { id: 1, keep: true },
+          { id: 2, keep: false },
+          { id: 3, keep: true },
+        ],
+      }
       const replacer: EncodeReplacer = (key, value) => {
-        if (typeof value === 'object' && value !== null && !Array.isArray(value) && 'keep' in value && value.keep === false) {
+        if (
+          typeof value === 'object' &&
+          value !== null &&
+          !Array.isArray(value) &&
+          'keep' in value &&
+          value.keep === false
+        ) {
           return undefined
         }
         return value
@@ -359,7 +364,10 @@ describe('replacer function', () => {
       const decoded = decode(result)
 
       expect(decoded).toEqual({
-        items: [{ id: 1, keep: true }, { id: 3, keep: true }],
+        items: [
+          { id: 1, keep: true },
+          { id: 3, keep: true },
+        ],
       })
     })
   })
@@ -368,8 +376,7 @@ describe('replacer function', () => {
     it('works with custom delimiters', () => {
       const input = { items: [1, 2, 3] }
       const replacer: EncodeReplacer = (key, value) => {
-        if (typeof value === 'number')
-          return value * 10
+        if (typeof value === 'number') return value * 10
         return value
       }
 

@@ -25,9 +25,9 @@ export const QUESTION_TYPES = [
 
 export const QUESTION_TYPE_LABELS = {
   'field-retrieval': 'Field Retrieval',
-  'retrieval': 'Retrieval',
-  'aggregation': 'Aggregation',
-  'filtering': 'Filtering',
+  retrieval: 'Retrieval',
+  aggregation: 'Aggregation',
+  filtering: 'Filtering',
   'structure-awareness': 'Structure Awareness',
   'structural-validation': 'Structural Validation',
 } as const
@@ -49,12 +49,7 @@ export const DATASET_NAMES = [
   'nested-group',
 ] as const
 
-export const STRUCTURE_CLASSES = [
-  'uniform',
-  'semi-uniform',
-  'nested',
-  'deep',
-] as const
+export const STRUCTURE_CLASSES = ['uniform', 'semi-uniform', 'nested', 'deep'] as const
 
 /** Threshold values for filtering and aggregation questions. */
 export const QUESTION_THRESHOLDS = {

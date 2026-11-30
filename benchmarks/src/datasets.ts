@@ -98,15 +98,18 @@ export interface NestedConfig {
       priority: number
     }[]
   }
-  features: Record<string, {
-    enabled: boolean
-    rollout: number
-    variants: {
-      name: string
-      weight: number
-      config: Record<string, any>
-    }[]
-  }>
+  features: Record<
+    string,
+    {
+      enabled: boolean
+      rollout: number
+      variants: {
+        name: string
+        weight: number
+        config: Record<string, any>
+      }[]
+    }
+  >
   authentication: {
     providers: {
       name: string
@@ -121,14 +124,20 @@ export interface NestedConfig {
     }
   }
   permissions: {
-    roles: Record<string, {
-      permissions: string[]
-      inherits: string[]
-    }>
-    groups: Record<string, {
-      members: string[]
-      roles: string[]
-    }>
+    roles: Record<
+      string,
+      {
+        permissions: string[]
+        inherits: string[]
+      }
+    >
+    groups: Record<
+      string,
+      {
+        members: string[]
+        roles: string[]
+      }
+    >
   }
 }
 
@@ -174,7 +183,10 @@ interface StructuralValidationFixture {
   corruption: StructuralCorruption
 }
 
-export function generateAnalyticsData(days: number, startDate = '2025-01-01'): {
+export function generateAnalyticsData(
+  days: number,
+  startDate = '2025-01-01',
+): {
   metrics: AnalyticsMetric[]
 } {
   const date = new Date(startDate)
@@ -187,7 +199,9 @@ export function generateAnalyticsData(days: number, startDate = '2025-01-01'): {
       // Simulate realistic web traffic with some variation.
       const baseViews = 5000
       const weekendMultiplier = currentDate.getDay() === 0 || currentDate.getDay() === 6 ? 0.7 : 1.0
-      const views = Math.round(baseViews * weekendMultiplier + faker.number.int({ min: -1000, max: 3000 }))
+      const views = Math.round(
+        baseViews * weekendMultiplier + faker.number.int({ min: -1000, max: 3000 }),
+      )
       const clicks = Math.round(views * faker.number.float({ min: 0.02, max: 0.08 }))
       const conversions = Math.round(clicks * faker.number.float({ min: 0.05, max: 0.15 }))
       const avgOrderValue = faker.number.float({ min: 49.99, max: 299.99 })
@@ -236,7 +250,16 @@ const tabularDataset: Dataset = {
   },
 }
 
-const PRODUCT_NAMES = ['Wireless Mouse', 'USB Cable', 'Laptop Stand', 'Keyboard', 'Webcam', 'Headphones', 'Monitor', 'Desk Lamp'] as const
+const PRODUCT_NAMES = [
+  'Wireless Mouse',
+  'USB Cable',
+  'Laptop Stand',
+  'Keyboard',
+  'Webcam',
+  'Headphones',
+  'Monitor',
+  'Desk Lamp',
+] as const
 const ORDER_STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'] as const
 
 function generateOrders(count: number): { orders: Order[] } {
@@ -260,7 +283,9 @@ function generateOrders(count: number): { orders: Order[] } {
         }
       })
 
-      const subtotal = Number(items.reduce((sum, item) => sum + (item.price * item.quantity), 0).toFixed(2))
+      const subtotal = Number(
+        items.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2),
+      )
       const tax = Number((subtotal * 0.08).toFixed(2)) // 8% tax rate
       const total = Number((subtotal + tax).toFixed(2))
 
@@ -513,7 +538,14 @@ export function generateNestedConfig(): NestedConfig {
  * Tests TOON's token efficiency and structural reliability at scale.
  */
 export function generateProducts(count: number): { products: Product[] } {
-  const categories = ['Electronics', 'Clothing', 'Home & Garden', 'Sports', 'Books', 'Toys'] as const
+  const categories = [
+    'Electronics',
+    'Clothing',
+    'Home & Garden',
+    'Sports',
+    'Books',
+    'Toys',
+  ] as const
 
   return {
     products: Array.from({ length: count }, (_, i): Product => ({
@@ -597,7 +629,10 @@ export function generateContacts(count: number): { contacts: Contact[] } {
 function generateStructuralValidationFixtures(): StructuralValidationFixture[] {
   const baseData = generateEmployees(20)
   // Ids 21-23 continue the sequence so the appended rows read as a plausible tail.
-  const appendRecords = generateEmployees(23).employees.slice(20) as unknown as Record<string, unknown>[]
+  const appendRecords = generateEmployees(23).employees.slice(20) as unknown as Record<
+    string,
+    unknown
+  >[]
 
   return [
     // Valid baseline – encoded text passes through untouched.
@@ -633,7 +668,11 @@ function generateStructuralValidationFixtures(): StructuralValidationFixture[] {
       type: 'missing-fields' as const,
       description: 'Missing required fields (no email in multiple rows)',
       data: { employees: baseData.employees },
-      corruption: { kind: 'missing-fields', targetRecordIndices: [0, 5, 10, 15], targetFieldName: 'email' },
+      corruption: {
+        kind: 'missing-fields',
+        targetRecordIndices: [0, 5, 10, 15],
+        targetFieldName: 'email',
+      },
     },
   ]
 }
@@ -673,27 +712,29 @@ const nestedConfigDataset: Dataset = {
  * lossy-pipeline outcome. CSV is included to demonstrate it cannot flag truncation
  * or extra rows at all.
  */
-const structuralValidationDatasets: Dataset[] = generateStructuralValidationFixtures().map((fixture, index) => {
-  const datasetNames = [
-    'structural-validation-control',
-    'structural-validation-truncated',
-    'structural-validation-extra-rows',
-    'structural-validation-width-mismatch',
-    'structural-validation-missing-fields',
-  ] as const
+const structuralValidationDatasets: Dataset[] = generateStructuralValidationFixtures().map(
+  (fixture, index) => {
+    const datasetNames = [
+      'structural-validation-control',
+      'structural-validation-truncated',
+      'structural-validation-extra-rows',
+      'structural-validation-width-mismatch',
+      'structural-validation-missing-fields',
+    ] as const
 
-  return {
-    name: datasetNames[index]!,
-    description: fixture.description,
-    data: fixture.data,
-    corruption: fixture.corruption,
-    metadata: {
-      supportsCSV: true, // Include CSV to show it can't validate structure.
-      structureClass: 'uniform',
-      tabularEligibility: 100,
-    },
-  }
-})
+    return {
+      name: datasetNames[index]!,
+      description: fixture.description,
+      data: fixture.data,
+      corruption: fixture.corruption,
+      metadata: {
+        supportsCSV: true, // Include CSV to show it can't validate structure.
+        structureClass: 'uniform',
+        tabularEligibility: 100,
+      },
+    }
+  },
+)
 
 /** Datasets for accuracy benchmarks, sized small for faster evaluation. */
 export const ACCURACY_DATASETS: Dataset[] = [

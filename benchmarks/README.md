@@ -37,7 +37,7 @@ Tests how well LLMs can answer questions about data in different formats (TOON, 
 4. Validate answers deterministically using type-aware comparison (no LLM judge needed)
 5. Aggregate metrics and generate report
 
-This measures **comprehension**: each model reads formatted data and answers questions about it. It does not test a model's ability to *generate* TOON.
+This measures **comprehension**: each model reads formatted data and answers questions about it. It does not test a model's ability to _generate_ TOON.
 
 ### What the Datasets Cover
 
@@ -45,26 +45,26 @@ Live row counts and per-dataset scores are in the generated [dataset catalog](./
 
 **Primary datasets** – eight shapes, chosen so the tabular-eligibility axis is covered end to end:
 
-| Dataset | Exercises |
-| ------- | --------- |
-| Employee records | Uniform objects with identical fields – the best case for tabular form |
-| E-commerce orders | Nested customer objects and item arrays |
-| Time-series analytics | Dates and numeric values |
-| GitHub repositories | Real-world data, long string values |
-| Event logs | Semi-uniform data, roughly half flat and half with nested error objects |
-| Nested config | Deep nesting with almost no tabular eligibility – TOON's worst case |
-| Feature flags | A map of uniform objects – exercises [keyed tabular form](https://github.com/toon-format/spec/blob/main/SPEC.md#95-objects-of-uniform-objects--keyed-tabular-form) (`key[N:]{fields}:`) |
-| Contacts | Uniform records with nested address and plan objects – exercises [nested field groups](https://github.com/toon-format/spec/blob/main/SPEC.md#93-arrays-of-objects--tabular-form) |
+| Dataset               | Exercises                                                                                                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Employee records      | Uniform objects with identical fields – the best case for tabular form                                                                                                                  |
+| E-commerce orders     | Nested customer objects and item arrays                                                                                                                                                 |
+| Time-series analytics | Dates and numeric values                                                                                                                                                                |
+| GitHub repositories   | Real-world data, long string values                                                                                                                                                     |
+| Event logs            | Semi-uniform data, roughly half flat and half with nested error objects                                                                                                                 |
+| Nested config         | Deep nesting with almost no tabular eligibility – TOON's worst case                                                                                                                     |
+| Feature flags         | A map of uniform objects – exercises [keyed tabular form](https://github.com/toon-format/spec/blob/main/SPEC.md#95-objects-of-uniform-objects--keyed-tabular-form) (`key[N:]{fields}:`) |
+| Contacts              | Uniform records with nested address and plan objects – exercises [nested field groups](https://github.com/toon-format/spec/blob/main/SPEC.md#93-arrays-of-objects--tabular-form)        |
 
-**Structural validation datasets** – five variants of one valid 20-row dataset. The corruption is applied to the *encoded text* after it is emitted, so TOON's `[N]` length and field-list width still declare the original shape while the other formats render the lossy-pipeline outcome:
+**Structural validation datasets** – five variants of one valid 20-row dataset. The corruption is applied to the _encoded text_ after it is emitted, so TOON's `[N]` length and field-list width still declare the original shape while the other formats render the lossy-pipeline outcome:
 
-| Variant | What changes | Why it matters |
-| ------- | ------------ | -------------- |
-| Control | Nothing – text passed through untouched | Baseline |
-| Truncated | Last 3 row lines removed | TOON still declares `[20]`, so the shortfall is detectable; formats without length metadata stay valid and undetectable in principle |
-| Extra rows | 3 rows appended past the declared `[20]` | Detectable in TOON, valid and undetectable elsewhere |
-| Width mismatch | One cell dropped from row 10 | TOON's row is narrower than its field list (CSV narrower than its column row); JSON/YAML/XML merely drop the property, a schema-level signal |
-| Missing fields | Email value removed from every 5th record | Surfaces the same way as width mismatch |
+| Variant        | What changes                              | Why it matters                                                                                                                               |
+| -------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Control        | Nothing – text passed through untouched   | Baseline                                                                                                                                     |
+| Truncated      | Last 3 row lines removed                  | TOON still declares `[20]`, so the shortfall is detectable; formats without length metadata stay valid and undetectable in principle         |
+| Extra rows     | 3 rows appended past the declared `[20]`  | Detectable in TOON, valid and undetectable elsewhere                                                                                         |
+| Width mismatch | One cell dropped from row 10              | TOON's row is narrower than its field list (CSV narrower than its column row); JSON/YAML/XML merely drop the property, a schema-level signal |
+| Missing fields | Email value removed from every 5th record | Surfaces the same way as width mismatch                                                                                                      |
 
 That contrast is the point of the structural-validation track: two of these corruptions cannot be detected in JSON, YAML, XML, or CSV at all, because those formats carry no declared length.
 
@@ -72,11 +72,11 @@ That contrast is the point of the structural-validation track: two of these corr
 
 244 questions across five categories, generated from the datasets rather than hand-written (see [`src/questions/`](./src/questions/)):
 
-- **Field retrieval** – direct value lookups, including booleans and simple counts such as array lengths. *"What is Ada's salary?"* → `75000`
-- **Aggregation** – dataset-level totals and averages plus single-condition filters. *"How many employees work in Engineering?"* → `17`
-- **Filtering** – multi-condition queries requiring compound logic. *"How many employees in Sales have salary > 80000?"* → `5`
-- **Structure awareness** – format-native structural affordances: TOON's `[N]` count and field list, CSV's header row. *"List the field names for employees"*
-- **Structural validation** – detecting truncated or corrupted data from the encoded text alone. *"Is this data complete and valid?"* → `YES` / `NO`
+- **Field retrieval** – direct value lookups, including booleans and simple counts such as array lengths. _"What is Ada's salary?"_ → `75000`
+- **Aggregation** – dataset-level totals and averages plus single-condition filters. _"How many employees work in Engineering?"_ → `17`
+- **Filtering** – multi-condition queries requiring compound logic. _"How many employees in Sales have salary > 80000?"_ → `5`
+- **Structure awareness** – format-native structural affordances: TOON's `[N]` count and field list, CSV's header row. _"List the field names for employees"_
+- **Structural validation** – detecting truncated or corrupted data from the encoded text alone. _"Is this data complete and valid?"_ → `YES` / `NO`
 
 > With reasoning disabled, multi-row arithmetic is hard in every format – aggregation and filtering scores mostly measure computation under format friction and sit near the floor for all formats. The per-question-type table in the generated report makes this visible.
 

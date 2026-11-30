@@ -12,7 +12,7 @@ export class ToonDecodeError extends SyntaxError {
   /** Raw source line (including indentation) where the error was detected, if known. */
   readonly source?: string
 
-  constructor(message: string, context?: { line?: number, source?: string, cause?: unknown }) {
+  constructor(message: string, context?: { line?: number; source?: string; cause?: unknown }) {
     const prefix = context?.line !== undefined ? `Line ${context.line}: ` : ''
     super(prefix + message, context?.cause !== undefined ? { cause: context.cause } : undefined)
     this.name = 'ToonDecodeError'
@@ -31,10 +31,8 @@ export class ToonDecodeError extends SyntaxError {
 export function withLine<T>(line: ParsedLine, fn: () => T): T {
   try {
     return fn()
-  }
-  catch (error) {
-    if (error instanceof ToonDecodeError)
-      throw error
+  } catch (error) {
+    if (error instanceof ToonDecodeError) throw error
     if (error instanceof Error) {
       throw new ToonDecodeError(error.message, {
         line: line.lineNumber,

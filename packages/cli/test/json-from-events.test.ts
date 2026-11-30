@@ -9,16 +9,19 @@ const fixtureFiles = await loadFixtures('decode')
 describe('jsonStreamFromEvents', () => {
   // The CLI streams only in strict mode, so non-strict cases go through `decode` instead.
   for (const fixtures of fixtureFiles) {
-    const streamedTests = fixtures.tests.filter(test => !test.shouldError && test.options?.strict !== false)
-    if (streamedTests.length === 0)
-      continue
+    const streamedTests = fixtures.tests.filter(
+      (test) => !test.shouldError && test.options?.strict !== false,
+    )
+    if (streamedTests.length === 0) continue
 
     describe(fixtures.description, () => {
       for (const test of streamedTests) {
         it(test.name, async () => {
           const events = [...decodeStreamSync((test.input as string).split('\n'), test.options)]
           for (const indent of [0, 2, 4]) {
-            expect(await join(jsonStreamFromEvents(asyncEvents(events), indent))).toBe(JSON.stringify(test.expected, null, indent))
+            expect(await join(jsonStreamFromEvents(asyncEvents(events), indent))).toBe(
+              JSON.stringify(test.expected, null, indent),
+            )
           }
         })
       }
@@ -27,10 +30,7 @@ describe('jsonStreamFromEvents', () => {
 
   describe('error handling', () => {
     it('throws on mismatched endObject event', async () => {
-      const events = [
-        { type: 'startArray' as const, length: 0 },
-        { type: 'endObject' as const },
-      ]
+      const events = [{ type: 'startArray' as const, length: 0 }, { type: 'endObject' as const }]
 
       await expect(async () => {
         await join(jsonStreamFromEvents(asyncEvents(events), 0))
@@ -38,10 +38,7 @@ describe('jsonStreamFromEvents', () => {
     })
 
     it('throws on mismatched endArray event', async () => {
-      const events = [
-        { type: 'startObject' as const },
-        { type: 'endArray' as const },
-      ]
+      const events = [{ type: 'startObject' as const }, { type: 'endArray' as const }]
 
       await expect(async () => {
         await join(jsonStreamFromEvents(asyncEvents(events), 0))

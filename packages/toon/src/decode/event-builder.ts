@@ -3,9 +3,9 @@ import { setOwnProperty } from '../shared/object-utils.ts'
 
 // #region Build context types
 
-type BuildContext
-  = | { type: 'object', obj: JsonObject, currentKey?: string }
-    | { type: 'array', arr: JsonValue[] }
+type BuildContext =
+  | { type: 'object'; obj: JsonObject; currentKey?: string }
+  | { type: 'array'; arr: JsonValue[] }
 
 interface BuildState {
   stack: BuildContext[]
@@ -30,7 +30,9 @@ export function buildValueFromEvents(events: Iterable<JsonStreamEvent>): JsonVal
 
 // #region Asynchronous AST builder
 
-export async function buildValueFromEventsAsync(events: AsyncIterable<JsonStreamEvent>): Promise<JsonValue> {
+export async function buildValueFromEventsAsync(
+  events: AsyncIterable<JsonStreamEvent>,
+): Promise<JsonValue> {
   const state: BuildState = { stack: [], root: undefined }
 
   for await (const event of events) {
@@ -53,8 +55,7 @@ function applyEvent(state: BuildState, event: JsonStreamEvent): void {
 
       if (stack.length === 0) {
         stack.push({ type: 'object', obj })
-      }
-      else {
+      } else {
         const parent = stack[stack.length - 1]!
         if (parent.type === 'object') {
           if (parent.currentKey === undefined) {
@@ -63,8 +64,7 @@ function applyEvent(state: BuildState, event: JsonStreamEvent): void {
 
           setOwnProperty(parent.obj, parent.currentKey, obj)
           parent.currentKey = undefined
-        }
-        else if (parent.type === 'array') {
+        } else if (parent.type === 'array') {
           parent.arr.push(obj)
         }
 
@@ -96,8 +96,7 @@ function applyEvent(state: BuildState, event: JsonStreamEvent): void {
 
       if (stack.length === 0) {
         stack.push({ type: 'array', arr })
-      }
-      else {
+      } else {
         const parent = stack[stack.length - 1]!
         if (parent.type === 'object') {
           if (parent.currentKey === undefined) {
@@ -105,8 +104,7 @@ function applyEvent(state: BuildState, event: JsonStreamEvent): void {
           }
           setOwnProperty(parent.obj, parent.currentKey, arr)
           parent.currentKey = undefined
-        }
-        else if (parent.type === 'array') {
+        } else if (parent.type === 'array') {
           parent.arr.push(arr)
         }
 
@@ -151,8 +149,7 @@ function applyEvent(state: BuildState, event: JsonStreamEvent): void {
     case 'primitive': {
       if (stack.length === 0) {
         state.root = event.value
-      }
-      else {
+      } else {
         const parent = stack[stack.length - 1]!
         if (parent.type === 'object') {
           if (parent.currentKey === undefined) {
@@ -160,8 +157,7 @@ function applyEvent(state: BuildState, event: JsonStreamEvent): void {
           }
           setOwnProperty(parent.obj, parent.currentKey, event.value)
           parent.currentKey = undefined
-        }
-        else if (parent.type === 'array') {
+        } else if (parent.type === 'array') {
           parent.arr.push(event.value)
         }
       }

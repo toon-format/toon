@@ -1,8 +1,8 @@
 import type { JsonStreamEvent } from '../../toon/src/types.ts'
 
-type JsonContext
-  = | { type: 'object', needsComma: boolean, expectValue: boolean }
-    | { type: 'array', needsComma: boolean }
+type JsonContext =
+  | { type: 'object'; needsComma: boolean; expectValue: boolean }
+  | { type: 'array'; needsComma: boolean }
 
 function* emitValuePrefix(
   parent: JsonContext | undefined,
@@ -25,8 +25,7 @@ function markValueComplete(parent: JsonContext | undefined): void {
   if (parent?.type === 'object') {
     parent.expectValue = false
     parent.needsComma = true
-  }
-  else if (parent?.type === 'array') {
+  } else if (parent?.type === 'array') {
     parent.needsComma = true
   }
 }

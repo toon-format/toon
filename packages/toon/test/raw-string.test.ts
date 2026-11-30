@@ -5,7 +5,8 @@ import { decode, encode, escapeString, rawString } from '../src/index'
 describe('rawString', () => {
   describe('verbatim emission', () => {
     it('bypasses quoting, escaping, and number/keyword detection', () => {
-      const replacer: EncodeReplacer = (key, value) => typeof value === 'string' ? rawString(value) : value
+      const replacer: EncodeReplacer = (key, value) =>
+        typeof value === 'string' ? rawString(value) : value
 
       expect(encode({ note: 'a, b, c' }, { replacer })).toBe('note: a, b, c')
       expect(encode({ flag: 'true' }, { replacer })).toBe('flag: true')
@@ -13,13 +14,15 @@ describe('rawString', () => {
     })
 
     it('emits a pre-quoted string as-is', () => {
-      const replacer: EncodeReplacer = (key, value) => typeof value === 'string' ? rawString(`"${value}"`) : value
+      const replacer: EncodeReplacer = (key, value) =>
+        typeof value === 'string' ? rawString(`"${value}"`) : value
 
       expect(encode({ id: '123' }, { replacer })).toBe('id: "123"')
     })
 
     it('mixes raw and normal returns', () => {
-      const replacer: EncodeReplacer = (key, value) => key === 'price' ? rawString(`$${value}`) : value
+      const replacer: EncodeReplacer = (key, value) =>
+        key === 'price' ? rawString(`$${value}`) : value
 
       expect(encode({ price: 9.99, qty: 2 }, { replacer })).toBe('price: $9.99\nqty: 2')
     })
@@ -32,27 +35,40 @@ describe('rawString', () => {
 
   describe('emission positions', () => {
     it('encodes raw values in inline primitive arrays', () => {
-      const replacer: EncodeReplacer = (key, value) => typeof value === 'string' ? rawString(`"${value}"`) : value
+      const replacer: EncodeReplacer = (key, value) =>
+        typeof value === 'string' ? rawString(`"${value}"`) : value
 
       expect(encode({ tags: ['x', 'y'] }, { replacer })).toBe('tags[2]: "x","y"')
     })
 
     it('encodes raw values in tabular rows', () => {
-      const replacer: EncodeReplacer = (key, value) => key === 'qty' ? rawString(`"${value}"`) : value
-      const input = { items: [{ sku: 'A1', qty: 2 }, { sku: 'B2', qty: 1 }] }
+      const replacer: EncodeReplacer = (key, value) =>
+        key === 'qty' ? rawString(`"${value}"`) : value
+      const input = {
+        items: [
+          { sku: 'A1', qty: 2 },
+          { sku: 'B2', qty: 1 },
+        ],
+      }
 
       expect(encode(input, { replacer })).toBe('items[2]{sku,qty}:\n  A1,"2"\n  B2,"1"')
     })
 
     it('encodes raw values in keyed tabular entry rows', () => {
-      const replacer: EncodeReplacer = (key, value) => key === 'age' ? rawString(`"${value}"`) : value
-      const input = { users: { alice: { age: 30, city: 'Berlin' }, bob: { age: 25, city: 'Oslo' } } }
+      const replacer: EncodeReplacer = (key, value) =>
+        key === 'age' ? rawString(`"${value}"`) : value
+      const input = {
+        users: { alice: { age: 30, city: 'Berlin' }, bob: { age: 25, city: 'Oslo' } },
+      }
 
-      expect(encode(input, { replacer })).toBe('users[2:]{age,city}:\n  alice: "30",Berlin\n  bob: "25",Oslo')
+      expect(encode(input, { replacer })).toBe(
+        'users[2:]{age,city}:\n  alice: "30",Berlin\n  bob: "25",Oslo',
+      )
     })
 
     it('encodes raw values in nested field group cells', () => {
-      const replacer: EncodeReplacer = (key, value) => key === 'country' ? rawString(`"${value}"`) : value
+      const replacer: EncodeReplacer = (key, value) =>
+        key === 'country' ? rawString(`"${value}"`) : value
       const input = {
         orders: [
           { id: 1, customer: { name: 'Alice', country: 'DK' }, total: 99 },
@@ -60,7 +76,9 @@ describe('rawString', () => {
         ],
       }
 
-      expect(encode(input, { replacer })).toBe('orders[2]{id,customer{name,country},total}:\n  1,Alice,"DK",99\n  2,Bob,"UK",149')
+      expect(encode(input, { replacer })).toBe(
+        'orders[2]{id,customer{name,country},total}:\n  1,Alice,"DK",99\n  2,Bob,"UK",149',
+      )
     })
   })
 

@@ -25,7 +25,7 @@ export interface LineReader {
   strict: boolean
 }
 
-export function createLineReader(context: { indentSize: number, strict: boolean }): LineReader {
+export function createLineReader(context: { indentSize: number; strict: boolean }): LineReader {
   return {
     buffer: [],
     done: false,
@@ -73,7 +73,10 @@ export function* readLine(reader: LineReader): LineEffect<ParsedLine | undefined
 
 // #region Drivers
 
-export function* driveSync(rawSource: Iterable<string>, rule: LineRule): Generator<JsonStreamEvent> {
+export function* driveSync(
+  rawSource: Iterable<string>,
+  rule: LineRule,
+): Generator<JsonStreamEvent> {
   const iterator = rawSource[Symbol.iterator]()
   let step = rule.next()
 
@@ -81,8 +84,7 @@ export function* driveSync(rawSource: Iterable<string>, rule: LineRule): Generat
     if (step.value === FETCH_LINE) {
       const result = iterator.next()
       step = rule.next(result.done ? undefined : result.value)
-    }
-    else {
+    } else {
       yield step.value
       step = rule.next()
     }
@@ -95,17 +97,17 @@ export async function* driveAsync(
   rawSource: AsyncIterable<string> | Iterable<string>,
   rule: LineRule,
 ): AsyncGenerator<JsonStreamEvent> {
-  const iterator: Iterator<string> | AsyncIterator<string> = Symbol.asyncIterator in rawSource
-    ? rawSource[Symbol.asyncIterator]()
-    : rawSource[Symbol.iterator]()
+  const iterator: Iterator<string> | AsyncIterator<string> =
+    Symbol.asyncIterator in rawSource
+      ? rawSource[Symbol.asyncIterator]()
+      : rawSource[Symbol.iterator]()
   let step = rule.next()
 
   while (!step.done) {
     if (step.value === FETCH_LINE) {
       const result = await iterator.next()
       step = rule.next(result.done ? undefined : result.value)
-    }
-    else {
+    } else {
       yield step.value
       step = rule.next()
     }

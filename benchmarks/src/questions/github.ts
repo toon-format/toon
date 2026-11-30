@@ -8,48 +8,54 @@ export function generateGithubQuestions(repos: Repository[], getId: () => string
 
   // #region Field retrieval: repository metadata
   const repoFieldGenerators: Array<(repo: Repository, getId: () => string) => Question> = [
-    (repo, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`How many stars does ${repo.repo} have?`)
-      .groundTruth(String(repo.stars))
-      .type('field-retrieval')
-      .dataset('github')
-      .answerType('integer')
-      .build(),
-    (repo, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`How many forks does ${repo.repo} have?`)
-      .groundTruth(String(repo.forks))
-      .type('field-retrieval')
-      .dataset('github')
-      .answerType('integer')
-      .build(),
-    (repo, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`How many watchers does ${repo.repo} have?`)
-      .groundTruth(String(repo.watchers))
-      .type('field-retrieval')
-      .dataset('github')
-      .answerType('integer')
-      .build(),
-    (repo, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`What is the main branch of ${repo.repo}?`)
-      .groundTruth(repo.defaultBranch)
-      .type('field-retrieval')
-      .dataset('github')
-      .answerType('string')
-      .normalize({ caseSensitive: true })
-      .build(),
+    (repo, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`How many stars does ${repo.repo} have?`)
+        .groundTruth(String(repo.stars))
+        .type('field-retrieval')
+        .dataset('github')
+        .answerType('integer')
+        .build(),
+    (repo, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`How many forks does ${repo.repo} have?`)
+        .groundTruth(String(repo.forks))
+        .type('field-retrieval')
+        .dataset('github')
+        .answerType('integer')
+        .build(),
+    (repo, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`How many watchers does ${repo.repo} have?`)
+        .groundTruth(String(repo.watchers))
+        .type('field-retrieval')
+        .dataset('github')
+        .answerType('integer')
+        .build(),
+    (repo, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`What is the main branch of ${repo.repo}?`)
+        .groundTruth(repo.defaultBranch)
+        .type('field-retrieval')
+        .dataset('github')
+        .answerType('string')
+        .normalize({ caseSensitive: true })
+        .build(),
   ]
 
-  questions.push(...rotateQuestions(
-    repos,
-    repoFieldGenerators,
-    QUESTION_LIMITS.github.fieldRetrievalRepos,
-    SAMPLE_STRIDES.REPO_FIELD,
-    getId,
-  ))
+  questions.push(
+    ...rotateQuestions(
+      repos,
+      repoFieldGenerators,
+      QUESTION_LIMITS.github.fieldRetrievalRepos,
+      SAMPLE_STRIDES.REPO_FIELD,
+      getId,
+    ),
+  )
   // #endregion
 
   // #region Aggregation: basic statistics
@@ -95,9 +101,9 @@ export function generateGithubQuestions(repos: Repository[], getId: () => string
   // #endregion
 
   // #region Aggregation: by default branch
-  const branches = [...new Set(repos.map(r => r.defaultBranch))]
+  const branches = [...new Set(repos.map((r) => r.defaultBranch))]
   for (const branch of branches.slice(0, QUESTION_LIMITS.github.aggregationBranches)) {
-    const count = repos.filter(r => r.defaultBranch === branch).length
+    const count = repos.filter((r) => r.defaultBranch === branch).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
@@ -113,7 +119,7 @@ export function generateGithubQuestions(repos: Repository[], getId: () => string
 
   // #region Aggregation: high star counts
   for (const threshold of QUESTION_THRESHOLDS.github.stars) {
-    const count = repos.filter(r => r.stars > threshold).length
+    const count = repos.filter((r) => r.stars > threshold).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
@@ -129,7 +135,7 @@ export function generateGithubQuestions(repos: Repository[], getId: () => string
 
   // #region Aggregation: high fork counts
   for (const threshold of QUESTION_THRESHOLDS.github.forks) {
-    const count = repos.filter(r => r.forks > threshold).length
+    const count = repos.filter((r) => r.forks > threshold).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
@@ -145,7 +151,7 @@ export function generateGithubQuestions(repos: Repository[], getId: () => string
 
   // #region Aggregation: high watcher counts
   for (const threshold of QUESTION_THRESHOLDS.github.watchers) {
-    const count = repos.filter(r => r.watchers > threshold).length
+    const count = repos.filter((r) => r.watchers > threshold).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
@@ -160,14 +166,17 @@ export function generateGithubQuestions(repos: Repository[], getId: () => string
   // #endregion
 
   // #region Filtering: multi-condition (stars AND forks)
-  for (const combo of QUESTION_THRESHOLDS.github.starForkCombinations.slice(0, QUESTION_LIMITS.github.filteringStarsAndForks)) {
-    const count = repos.filter(
-      r => r.stars > combo.stars && r.forks > combo.forks,
-    ).length
+  for (const combo of QUESTION_THRESHOLDS.github.starForkCombinations.slice(
+    0,
+    QUESTION_LIMITS.github.filteringStarsAndForks,
+  )) {
+    const count = repos.filter((r) => r.stars > combo.stars && r.forks > combo.forks).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
-        .prompt(`How many repositories have more than ${combo.stars} stars and more than ${combo.forks} forks?`)
+        .prompt(
+          `How many repositories have more than ${combo.stars} stars and more than ${combo.forks} forks?`,
+        )
         .groundTruth(String(count))
         .type('filtering')
         .dataset('github')
@@ -179,13 +188,13 @@ export function generateGithubQuestions(repos: Repository[], getId: () => string
 
   // #region Filtering: stars AND watchers
   for (const combo of QUESTION_THRESHOLDS.github.starWatcherCombinations) {
-    const count = repos.filter(
-      r => r.stars > combo.stars && r.watchers > combo.watchers,
-    ).length
+    const count = repos.filter((r) => r.stars > combo.stars && r.watchers > combo.watchers).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
-        .prompt(`How many repositories have more than ${combo.stars} stars and more than ${combo.watchers} watchers?`)
+        .prompt(
+          `How many repositories have more than ${combo.stars} stars and more than ${combo.watchers} watchers?`,
+        )
         .groundTruth(String(count))
         .type('filtering')
         .dataset('github')

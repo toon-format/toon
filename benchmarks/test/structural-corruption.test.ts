@@ -27,18 +27,27 @@ describe('toon', () => {
   })
 
   it('leaves exactly one row a cell short of the field list on width mismatch', () => {
-    const control = ACCURACY_DATASETS.find(dataset => dataset.name === 'structural-validation-control')!
-    const fieldList = FORMATS.toon!.encode(control.data).split('\n')[0]!.replace(/^[^{]*\{/, '').replace(/\}.*$/, '')
+    const control = ACCURACY_DATASETS.find(
+      (dataset) => dataset.name === 'structural-validation-control',
+    )!
+    const fieldList = FORMATS.toon!.encode(control.data)
+      .split('\n')[0]!
+      .replace(/^[^{]*\{/, '')
+      .replace(/\}.*$/, '')
     expect(cellCount(fieldList)).toBe(7)
 
-    const cellCounts = rowLines(encode('toon', 'structural-validation-width-mismatch')).map(cellCount)
-    expect(cellCounts.filter(count => count === 6)).toHaveLength(1)
-    expect(cellCounts.filter(count => count === 7)).toHaveLength(19)
+    const cellCounts = rowLines(encode('toon', 'structural-validation-width-mismatch')).map(
+      cellCount,
+    )
+    expect(cellCounts.filter((count) => count === 6)).toHaveLength(1)
+    expect(cellCounts.filter((count) => count === 7)).toHaveLength(19)
   })
 
   it('leaves four rows a cell short when fields are missing', () => {
-    const cellCounts = rowLines(encode('toon', 'structural-validation-missing-fields')).map(cellCount)
-    expect(cellCounts.filter(count => count === 6)).toHaveLength(4)
+    const cellCounts = rowLines(encode('toon', 'structural-validation-missing-fields')).map(
+      cellCount,
+    )
+    expect(cellCounts.filter((count) => count === 6)).toHaveLength(4)
   })
 })
 
@@ -59,15 +68,16 @@ describe('csv', () => {
 
   it('leaves exactly one data line a cell short on width mismatch', () => {
     const columnCount = cellCount(encode('csv', 'structural-validation-control').split('\n')[1]!)
-    const narrowLines = dataLines(encode('csv', 'structural-validation-width-mismatch'))
-      .filter(line => cellCount(line) === columnCount - 1)
+    const narrowLines = dataLines(encode('csv', 'structural-validation-width-mismatch')).filter(
+      (line) => cellCount(line) === columnCount - 1,
+    )
 
     expect(narrowLines).toHaveLength(1)
   })
 })
 
 function encode(formatName: string, datasetName: string): string {
-  const dataset = ACCURACY_DATASETS.find(entry => entry.name === datasetName)!
+  const dataset = ACCURACY_DATASETS.find((entry) => entry.name === datasetName)!
   return encodeDataset(FORMATS[formatName]!, dataset)
 }
 

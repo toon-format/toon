@@ -1,12 +1,12 @@
 /** Type of expected answer for deterministic comparison. */
-export type AnswerType
-  = | 'integer'
-    | 'number'
-    | 'boolean'
-    | 'date'
-    | 'string'
-    | 'csv-list-ordered'
-    | 'csv-list-unordered'
+export type AnswerType =
+  | 'integer'
+  | 'number'
+  | 'boolean'
+  | 'date'
+  | 'string'
+  | 'csv-list-ordered'
+  | 'csv-list-unordered'
 
 export interface NormalizationOptions {
   /**
@@ -88,13 +88,10 @@ function stripWrappingQuotes(text: string): string {
  * Handles: "42", "1,234", "$5,678", "  -99  ", "The answer is 42."
  */
 function normalizeInteger(text: string, options: Required<NormalizationOptions>): NormalizedResult {
-  const pattern = options.allowCurrency
-    ? INTEGER_PATTERN_WITH_CURRENCY
-    : INTEGER_PATTERN
+  const pattern = options.allowCurrency ? INTEGER_PATTERN_WITH_CURRENCY : INTEGER_PATTERN
 
   const match = text.match(pattern)
-  if (!match)
-    return { success: false, error: `No integer found in: "${text}"` }
+  if (!match) return { success: false, error: `No integer found in: "${text}"` }
 
   // Remove currency symbols, spaces, and thousand separators.
   const normalizedValue = match[0].replace(CURRENCY_AND_FORMATTING_CHARS, '')
@@ -114,13 +111,10 @@ function normalizeInteger(text: string, options: Required<NormalizationOptions>)
  */
 function normalizeNumber(text: string, options: Required<NormalizationOptions>): NormalizedResult {
   // Extract the first number-like token, scientific notation included.
-  const pattern = options.allowCurrency
-    ? NUMBER_PATTERN_WITH_CURRENCY
-    : NUMBER_PATTERN
+  const pattern = options.allowCurrency ? NUMBER_PATTERN_WITH_CURRENCY : NUMBER_PATTERN
 
   const match = text.match(pattern)
-  if (!match)
-    return { success: false, error: `No number found in: "${text}"` }
+  if (!match) return { success: false, error: `No number found in: "${text}"` }
 
   const token = match[0]
   const hasPercentSign = options.allowPercent && token.endsWith('%')
@@ -132,8 +126,7 @@ function normalizeNumber(text: string, options: Required<NormalizationOptions>):
   if (Number.isNaN(parsedNumber))
     return { success: false, error: `Failed to parse number: "${token}"` }
 
-  if (hasPercentSign)
-    parsedNumber = parsedNumber / PERCENTAGE_DIVISOR
+  if (hasPercentSign) parsedNumber = parsedNumber / PERCENTAGE_DIVISOR
 
   if (options.decimalPlaces !== undefined) {
     const factor = DECIMAL_BASE ** options.decimalPlaces
@@ -147,11 +140,9 @@ function normalizeNumber(text: string, options: Required<NormalizationOptions>):
 function normalizeBoolean(text: string): NormalizedResult {
   const normalizedValue = text.trim().toLowerCase()
 
-  if (TRUE_VALUES.has(normalizedValue))
-    return { success: true, value: true }
+  if (TRUE_VALUES.has(normalizedValue)) return { success: true, value: true }
 
-  if (FALSE_VALUES.has(normalizedValue))
-    return { success: true, value: false }
+  if (FALSE_VALUES.has(normalizedValue)) return { success: true, value: false }
 
   return { success: false, error: `Not a boolean: "${text}"` }
 }
@@ -166,8 +157,7 @@ function normalizeDate(text: string): NormalizedResult {
   const cleaned = stripWrappingQuotes(text)
 
   const isoMatch = cleaned.match(ISO_DATE_PREFIX_PATTERN)
-  if (isoMatch)
-    return { success: true, value: isoMatch[0] }
+  if (isoMatch) return { success: true, value: isoMatch[0] }
 
   const parsedDate = new Date(cleaned)
   if (Number.isNaN(parsedDate.getTime()))
@@ -175,7 +165,10 @@ function normalizeDate(text: string): NormalizedResult {
 
   // Non-ISO strings parse in local time, so local getters avoid day shifts.
   const year = parsedDate.getFullYear()
-  const monthPadded = String(parsedDate.getMonth() + MONTH_OFFSET).padStart(DATE_COMPONENT_WIDTH, DATE_PAD_CHAR)
+  const monthPadded = String(parsedDate.getMonth() + MONTH_OFFSET).padStart(
+    DATE_COMPONENT_WIDTH,
+    DATE_PAD_CHAR,
+  )
   const dayPadded = String(parsedDate.getDate()).padStart(DATE_COMPONENT_WIDTH, DATE_PAD_CHAR)
   const normalized = `${year}-${monthPadded}-${dayPadded}`
 
@@ -211,16 +204,17 @@ function normalizeString(text: string, options: Required<NormalizationOptions>):
  * @remarks
  * Handles: "a,b,c", "a, b, c", " a , b , c "
  */
-function normalizeCsvListOrdered(text: string, options: Required<NormalizationOptions>): NormalizedResult {
+function normalizeCsvListOrdered(
+  text: string,
+  options: Required<NormalizationOptions>,
+): NormalizedResult {
   const strippedText = stripWrappingQuotes(text)
   const items = strippedText
     .split(CSV_DELIMITER)
-    .map(item => item.trim())
-    .filter(item => item.length > 0)
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0)
 
-  const normalizedItems = items.map(item =>
-    options.caseSensitive ? item : item.toLowerCase(),
-  )
+  const normalizedItems = items.map((item) => (options.caseSensitive ? item : item.toLowerCase()))
 
   return { success: true, value: normalizedItems }
 }
@@ -231,10 +225,12 @@ function normalizeCsvListOrdered(text: string, options: Required<NormalizationOp
  * @remarks
  * Handles: "c,a,b" equals "a,b,c"
  */
-function normalizeCsvListUnordered(text: string, options: Required<NormalizationOptions>): NormalizedResult {
+function normalizeCsvListUnordered(
+  text: string,
+  options: Required<NormalizationOptions>,
+): NormalizedResult {
   const result = normalizeCsvListOrdered(text, options)
-  if (!result.success)
-    return result
+  if (!result.success) return result
 
   if (!Array.isArray(result.value))
     return { success: false, error: 'Expected array result from normalizeCsvListOrdered' }
@@ -287,8 +283,7 @@ function compareValues(
       return actual === expected
 
     case 'number':
-      if (typeof actual !== 'number' || typeof expected !== 'number')
-        return false
+      if (typeof actual !== 'number' || typeof expected !== 'number') return false
 
       if (options.decimalPlaces !== undefined) {
         // Already rounded during normalization.
@@ -297,17 +292,13 @@ function compareValues(
       return Math.abs(actual - expected) <= options.tolerance
 
     case 'csv-list-ordered':
-      if (!Array.isArray(actual) || !Array.isArray(expected))
-        return false
-      if (actual.length !== expected.length)
-        return false
+      if (!Array.isArray(actual) || !Array.isArray(expected)) return false
+      if (actual.length !== expected.length) return false
       return actual.every((item, i) => item === expected[i])
 
     case 'csv-list-unordered':
-      if (!Array.isArray(actual) || !Array.isArray(expected))
-        return false
-      if (actual.length !== expected.length)
-        return false
+      if (!Array.isArray(actual) || !Array.isArray(expected)) return false
+      if (actual.length !== expected.length) return false
       // Already sorted during normalization.
       return actual.every((item, i) => item === expected[i])
 
@@ -327,7 +318,7 @@ export function compareAnswers(
   expected: string,
   kind: AnswerType,
   options: Partial<NormalizationOptions> = {},
-): { match: boolean, details?: string } {
+): { match: boolean; details?: string } {
   const resolvedOptions: Required<NormalizationOptions> = { ...DEFAULT_OPTIONS, ...options }
 
   const actualResult = normalizeAnswer(actual, kind, resolvedOptions)

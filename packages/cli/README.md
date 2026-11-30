@@ -58,16 +58,16 @@ toon data.json --stats
 
 ## Options
 
-| Option | Description |
-| ------ | ----------- |
-| `-o, --output <file>` | Output file path (prints to stdout if omitted) |
-| `-e, --encode` | Force encode mode (overrides auto-detection) |
-| `-d, --decode` | Force decode mode (overrides auto-detection) |
-| `--delimiter <char>` | Array delimiter: `,` (comma), tab character, `\|` (pipe). Pass tab as `$'\t'` in bash/zsh |
-| `--indent <number>` | Indentation size, an integer of at least 1 (default: `2`) |
-| `--stats` | Show token count estimates and savings (encode only) |
-| `--no-strict` | Decode with the spec's five non-strict recoveries: advisory array counts, last-write-wins on duplicate keys, lenient indentation, blank lines inside arrays and keyed objects, depth jumps |
-| `--verbose` | Print the stack trace on failure (default: `false`) |
+| Option                | Description                                                                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `-o, --output <file>` | Output file path (prints to stdout if omitted)                                                                                                                                             |
+| `-e, --encode`        | Force encode mode (overrides auto-detection)                                                                                                                                               |
+| `-d, --decode`        | Force decode mode (overrides auto-detection)                                                                                                                                               |
+| `--delimiter <char>`  | Array delimiter: `,` (comma), tab character, `\|` (pipe). Pass tab as `$'\t'` in bash/zsh                                                                                                  |
+| `--indent <number>`   | Indentation size, an integer of at least 1 (default: `2`)                                                                                                                                  |
+| `--stats`             | Show token count estimates and savings (encode only)                                                                                                                                       |
+| `--no-strict`         | Decode with the spec's five non-strict recoveries: advisory array counts, last-write-wins on duplicate keys, lenient indentation, blank lines inside arrays and keyed objects, depth jumps |
+| `--verbose`           | Print the stack trace on failure (default: `false`)                                                                                                                                        |
 
 For token statistics output, delimiter guidance, lenient decoding, decode error rendering, and streaming behavior, see the [CLI documentation](https://toonformat.dev/cli/).
 

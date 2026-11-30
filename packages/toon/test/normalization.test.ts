@@ -68,7 +68,10 @@ describe('JavaScript-specific type normalization', () => {
 
   describe('Map normalization', () => {
     it('converts Map to object', () => {
-      const input = new Map([['key1', 'value1'], ['key2', 'value2']])
+      const input = new Map([
+        ['key1', 'value1'],
+        ['key2', 'value2'],
+      ])
       const encoded = encode(input)
       const decoded = decode(encoded)
       expect(decoded).toEqual({ key1: 'value1', key2: 'value2' })
@@ -81,7 +84,10 @@ describe('JavaScript-specific type normalization', () => {
     })
 
     it('converts Map with numeric keys to object with quoted string keys', () => {
-      const input = new Map([[1, 'one'], [2, 'two']])
+      const input = new Map([
+        [1, 'one'],
+        [2, 'two'],
+      ])
       const result = encode(input)
       expect(result).toBe('"1": one\n"2": two')
     })

@@ -180,23 +180,24 @@ Benchmarks test LLM comprehension across different input formats using 244 data 
 
 #### Dataset Catalog
 
-| Dataset | Rows | Structure | CSV Support | Eligibility |
-| ------- | ---- | --------- | ----------- | ----------- |
-| Uniform employee records | 100 | uniform | ✓ | 100% |
-| E-commerce orders with nested structures | 50 | nested | ✗ | 33% |
-| Time-series analytics data | 60 | uniform | ✓ | 100% |
-| Top 100 GitHub repositories | 100 | uniform | ✓ | 100% |
-| Semi-uniform event logs | 75 | semi-uniform | ✗ | 50% |
-| Deeply nested configuration | 1 | deep | ✗ | 0% |
-| Valid complete dataset (control) | 20 | uniform | ✓ | 100% |
-| Array truncated: 3 rows removed from end | 20 | uniform | ✓ | 100% |
-| Extra rows added beyond declared length | 20 | uniform | ✓ | 100% |
-| Inconsistent field count (missing salary in row 10) | 20 | uniform | ✓ | 100% |
-| Missing required fields (no email in multiple rows) | 20 | uniform | ✓ | 100% |
-| Feature flags keyed by name | 40 | uniform | ✗ | 100% |
-| Contacts with nested address and plan groups | 50 | nested | ✗ | 100% |
+| Dataset                                             | Rows | Structure    | CSV Support | Eligibility |
+| --------------------------------------------------- | ---- | ------------ | ----------- | ----------- |
+| Uniform employee records                            | 100  | uniform      | ✓           | 100%        |
+| E-commerce orders with nested structures            | 50   | nested       | ✗           | 33%         |
+| Time-series analytics data                          | 60   | uniform      | ✓           | 100%        |
+| Top 100 GitHub repositories                         | 100  | uniform      | ✓           | 100%        |
+| Semi-uniform event logs                             | 75   | semi-uniform | ✗           | 50%         |
+| Deeply nested configuration                         | 1    | deep         | ✗           | 0%          |
+| Valid complete dataset (control)                    | 20   | uniform      | ✓           | 100%        |
+| Array truncated: 3 rows removed from end            | 20   | uniform      | ✓           | 100%        |
+| Extra rows added beyond declared length             | 20   | uniform      | ✓           | 100%        |
+| Inconsistent field count (missing salary in row 10) | 20   | uniform      | ✓           | 100%        |
+| Missing required fields (no email in multiple rows) | 20   | uniform      | ✓           | 100%        |
+| Feature flags keyed by name                         | 40   | uniform      | ✗           | 100%        |
+| Contacts with nested address and plan groups        | 50   | nested       | ✗           | 100%        |
 
 **Structure classes:**
+
 - **uniform**: All objects have identical fields with primitive values
 - **semi-uniform**: Mix of uniform and non-uniform structures
 - **nested**: Objects with nested structures (nested objects or arrays)
@@ -220,7 +221,7 @@ JSON           ███████████░░░░░░░░░   16
 XML            ██████████░░░░░░░░░░   14.4 acc%/1K tok  │  70.7%  ±2.9 acc  │  4,909 tokens
 ```
 
-*Efficiency score = (Accuracy % ÷ Tokens) × 1,000. Higher is better.*
+_Efficiency score = (Accuracy % ÷ Tokens) × 1,000. Higher is better._
 
 > [!TIP]
 > TOON achieves **72.2%** accuracy (vs JSON's 71.4%) while using **42.6% fewer tokens**.
@@ -232,14 +233,14 @@ XML            ██████████░░░░░░░░░░   14
 
 Every format answers the same 109 flat-dataset questions per model, so CSV can be compared on equal footing here.
 
-| Format | Accuracy | Correct/Total | Avg Tokens |
-| ------ | -------- | ------------- | ---------- |
-| `toon` | 63.1% ±4.5 | 275/436 | 1,994 |
-| `csv` | 62.2% ±4.5 | 271/436 | 1,851 |
-| `json-pretty` | 60.3% ±4.6 | 263/436 | 3,950 |
-| `xml` | 60.1% ±4.6 | 262/436 | 4,516 |
-| `yaml` | 59.9% ±4.6 | 261/436 | 3,270 |
-| `json-compact` | 58.0% ±4.6 | 253/436 | 2,718 |
+| Format         | Accuracy   | Correct/Total | Avg Tokens |
+| -------------- | ---------- | ------------- | ---------- |
+| `toon`         | 63.1% ±4.5 | 275/436       | 1,994      |
+| `csv`          | 62.2% ±4.5 | 271/436       | 1,851      |
+| `json-pretty`  | 60.3% ±4.6 | 263/436       | 3,950      |
+| `xml`          | 60.1% ±4.6 | 262/436       | 4,516      |
+| `yaml`         | 59.9% ±4.6 | 261/436       | 3,270      |
+| `json-compact` | 58.0% ±4.6 | 253/436       | 2,718      |
 
 #### Per-Model Accuracy
 
@@ -287,153 +288,153 @@ grok-4.5
 
 #### Performance by Question Type
 
-| Question Type | TOON | JSON | XML | YAML | JSON compact | CSV |
-| ------------- | ---- | ---- | ---- | ---- | ---- | ---- |
-| Field Retrieval | 97.8% | 99.2% | 99.2% | 99.7% | 98.9% | 100.0% |
-| Aggregation | 48.4% | 48.4% | 46.0% | 46.0% | 45.2% | 32.8% |
-| Filtering | 38.0% | 41.1% | 37.5% | 40.1% | 38.0% | 33.3% |
-| Structure Awareness | 90.3% | 84.0% | 84.0% | 79.2% | 78.5% | 82.8% |
-| Structural Validation | 100.0% | 50.0% | 80.0% | 50.0% | 45.0% | 80.0% |
+| Question Type         | TOON   | JSON  | XML   | YAML  | JSON compact | CSV    |
+| --------------------- | ------ | ----- | ----- | ----- | ------------ | ------ |
+| Field Retrieval       | 97.8%  | 99.2% | 99.2% | 99.7% | 98.9%        | 100.0% |
+| Aggregation           | 48.4%  | 48.4% | 46.0% | 46.0% | 45.2%        | 32.8%  |
+| Filtering             | 38.0%  | 41.1% | 37.5% | 40.1% | 38.0%        | 33.3%  |
+| Structure Awareness   | 90.3%  | 84.0% | 84.0% | 79.2% | 78.5%        | 82.8%  |
+| Structural Validation | 100.0% | 50.0% | 80.0% | 50.0% | 45.0%        | 80.0%  |
 
 #### Performance by Dataset
 
 ##### Uniform employee records
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `csv` | 64.6% | 2,336 | 106/164 |
-| `toon` | 62.8% | 2,537 | 103/164 |
-| `json-compact` | 62.2% | 3,919 | 102/164 |
-| `yaml` | 64.0% | 4,982 | 105/164 |
-| `json-pretty` | 62.2% | 6,326 | 102/164 |
-| `xml` | 61.0% | 7,286 | 100/164 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `csv`          | 64.6%    | 2,336  | 106/164       |
+| `toon`         | 62.8%    | 2,537  | 103/164       |
+| `json-compact` | 62.2%    | 3,919  | 102/164       |
+| `yaml`         | 64.0%    | 4,982  | 105/164       |
+| `json-pretty`  | 62.2%    | 6,326  | 102/164       |
+| `xml`          | 61.0%    | 7,286  | 100/164       |
 
 ##### E-commerce orders with nested structures
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `json-compact` | 70.7% | 6,875 | 116/164 |
-| `toon` | 71.3% | 7,344 | 117/164 |
-| `yaml` | 72.0% | 8,456 | 118/164 |
-| `json-pretty` | 71.3% | 10,842 | 117/164 |
-| `xml` | 74.4% | 12,180 | 122/164 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `json-compact` | 70.7%    | 6,875  | 116/164       |
+| `toon`         | 71.3%    | 7,344  | 117/164       |
+| `yaml`         | 72.0%    | 8,456  | 118/164       |
+| `json-pretty`  | 71.3%    | 10,842 | 117/164       |
+| `xml`          | 74.4%    | 12,180 | 122/164       |
 
 ##### Time-series analytics data
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `csv` | 64.2% | 1,408 | 77/120 |
-| `toon` | 63.3% | 1,595 | 76/120 |
-| `json-compact` | 59.2% | 2,351 | 71/120 |
-| `yaml` | 62.5% | 2,951 | 75/120 |
-| `json-pretty` | 65.0% | 3,678 | 78/120 |
-| `xml` | 62.5% | 4,386 | 75/120 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `csv`          | 64.2%    | 1,408  | 77/120        |
+| `toon`         | 63.3%    | 1,595  | 76/120        |
+| `json-compact` | 59.2%    | 2,351  | 71/120        |
+| `yaml`         | 62.5%    | 2,951  | 75/120        |
+| `json-pretty`  | 65.0%    | 3,678  | 78/120        |
+| `xml`          | 62.5%    | 4,386  | 75/120        |
 
 ##### Top 100 GitHub repositories
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `toon` | 57.6% | 9,017 | 76/132 |
-| `csv` | 54.5% | 8,726 | 72/132 |
-| `json-compact` | 53.8% | 11,650 | 71/132 |
-| `yaml` | 53.8% | 13,350 | 71/132 |
-| `json-pretty` | 55.3% | 15,350 | 73/132 |
-| `xml` | 53.8% | 17,304 | 71/132 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `toon`         | 57.6%    | 9,017  | 76/132        |
+| `csv`          | 54.5%    | 8,726  | 72/132        |
+| `json-compact` | 53.8%    | 11,650 | 71/132        |
+| `yaml`         | 53.8%    | 13,350 | 71/132        |
+| `json-pretty`  | 55.3%    | 15,350 | 73/132        |
+| `xml`          | 53.8%    | 17,304 | 71/132        |
 
 ##### Semi-uniform event logs
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `json-compact` | 56.7% | 4,793 | 68/120 |
-| `toon` | 60.8% | 5,814 | 73/120 |
-| `json-pretty` | 60.0% | 6,759 | 72/120 |
-| `yaml` | 55.0% | 5,798 | 66/120 |
-| `xml` | 50.8% | 7,668 | 61/120 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `json-compact` | 56.7%    | 4,793  | 68/120        |
+| `toon`         | 60.8%    | 5,814  | 73/120        |
+| `json-pretty`  | 60.0%    | 6,759  | 72/120        |
+| `yaml`         | 55.0%    | 5,798  | 66/120        |
+| `xml`          | 50.8%    | 7,668  | 61/120        |
 
 ##### Deeply nested configuration
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `json-compact` | 91.4% | 562 | 106/116 |
-| `yaml` | 93.1% | 675 | 108/116 |
-| `toon` | 91.4% | 669 | 106/116 |
-| `json-pretty` | 94.8% | 918 | 110/116 |
-| `xml` | 94.0% | 1,007 | 109/116 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `json-compact` | 91.4%    | 562    | 106/116       |
+| `yaml`         | 93.1%    | 675    | 108/116       |
+| `toon`         | 91.4%    | 669    | 106/116       |
+| `json-pretty`  | 94.8%    | 918    | 110/116       |
+| `xml`          | 94.0%    | 1,007  | 109/116       |
 
 ##### Valid complete dataset (control)
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `toon` | 100.0% | 566 | 4/4 |
-| `json-compact` | 100.0% | 772 | 4/4 |
-| `yaml` | 100.0% | 984 | 4/4 |
-| `json-pretty` | 100.0% | 1,259 | 4/4 |
-| `xml` | 0.0% | 1,441 | 0/4 |
-| `csv` | 0.0% | 473 | 0/4 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `toon`         | 100.0%   | 566    | 4/4           |
+| `json-compact` | 100.0%   | 772    | 4/4           |
+| `yaml`         | 100.0%   | 984    | 4/4           |
+| `json-pretty`  | 100.0%   | 1,259  | 4/4           |
+| `xml`          | 0.0%     | 1,441  | 0/4           |
+| `csv`          | 0.0%     | 473    | 0/4           |
 
 ##### Array truncated: 3 rows removed from end
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `csv` | 100.0% | 408 | 4/4 |
-| `toon` | 100.0% | 498 | 4/4 |
-| `xml` | 100.0% | 1,229 | 4/4 |
-| `json-pretty` | 0.0% | 1,075 | 0/4 |
-| `yaml` | 0.0% | 841 | 0/4 |
-| `json-compact` | 0.0% | 660 | 0/4 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `csv`          | 100.0%   | 408    | 4/4           |
+| `toon`         | 100.0%   | 498    | 4/4           |
+| `xml`          | 100.0%   | 1,229  | 4/4           |
+| `json-pretty`  | 0.0%     | 1,075  | 0/4           |
+| `yaml`         | 0.0%     | 841    | 0/4           |
+| `json-compact` | 0.0%     | 660    | 0/4           |
 
 ##### Extra rows added beyond declared length
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `csv` | 100.0% | 547 | 4/4 |
-| `toon` | 100.0% | 644 | 4/4 |
-| `xml` | 100.0% | 1,663 | 4/4 |
-| `json-pretty` | 0.0% | 1,452 | 0/4 |
-| `yaml` | 0.0% | 1,135 | 0/4 |
-| `json-compact` | 0.0% | 893 | 0/4 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `csv`          | 100.0%   | 547    | 4/4           |
+| `toon`         | 100.0%   | 644    | 4/4           |
+| `xml`          | 100.0%   | 1,663  | 4/4           |
+| `json-pretty`  | 0.0%     | 1,452  | 0/4           |
+| `yaml`         | 0.0%     | 1,135  | 0/4           |
+| `json-compact` | 0.0%     | 893    | 0/4           |
 
 ##### Inconsistent field count (missing salary in row 10)
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `csv` | 100.0% | 470 | 4/4 |
-| `toon` | 100.0% | 563 | 4/4 |
-| `json-compact` | 75.0% | 767 | 3/4 |
-| `xml` | 100.0% | 1,432 | 4/4 |
-| `yaml` | 75.0% | 977 | 3/4 |
-| `json-pretty` | 75.0% | 1,251 | 3/4 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `csv`          | 100.0%   | 470    | 4/4           |
+| `toon`         | 100.0%   | 563    | 4/4           |
+| `json-compact` | 75.0%    | 767    | 3/4           |
+| `xml`          | 100.0%   | 1,432  | 4/4           |
+| `yaml`         | 75.0%    | 977    | 3/4           |
+| `json-pretty`  | 75.0%    | 1,251  | 3/4           |
 
 ##### Missing required fields (no email in multiple rows)
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `csv` | 100.0% | 442 | 4/4 |
-| `toon` | 100.0% | 535 | 4/4 |
-| `xml` | 100.0% | 1,386 | 4/4 |
-| `yaml` | 75.0% | 941 | 3/4 |
-| `json-pretty` | 75.0% | 1,207 | 3/4 |
-| `json-compact` | 50.0% | 732 | 2/4 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `csv`          | 100.0%   | 442    | 4/4           |
+| `toon`         | 100.0%   | 535    | 4/4           |
+| `xml`          | 100.0%   | 1,386  | 4/4           |
+| `yaml`         | 75.0%    | 941    | 3/4           |
+| `json-pretty`  | 75.0%    | 1,207  | 3/4           |
+| `json-compact` | 50.0%    | 732    | 2/4           |
 
 ##### Feature flags keyed by name
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `toon` | 97.1% | 931 | 66/68 |
-| `json-compact` | 94.1% | 1,264 | 64/68 |
-| `yaml` | 92.6% | 1,443 | 63/68 |
-| `json-pretty` | 95.6% | 1,873 | 65/68 |
-| `xml` | 95.6% | 2,306 | 65/68 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `toon`         | 97.1%    | 931    | 66/68         |
+| `json-compact` | 94.1%    | 1,264  | 64/68         |
+| `yaml`         | 92.6%    | 1,443  | 63/68         |
+| `json-pretty`  | 95.6%    | 1,873  | 65/68         |
+| `xml`          | 95.6%    | 2,306  | 65/68         |
 
 ##### Contacts with nested address and plan groups
 
-| Format | Accuracy | Tokens | Correct/Total |
-| ------ | -------- | ------ | ------------- |
-| `toon` | 94.4% | 1,444 | 68/72 |
-| `json-compact` | 91.7% | 2,357 | 66/72 |
-| `yaml` | 94.4% | 2,797 | 68/72 |
-| `json-pretty` | 97.2% | 4,014 | 70/72 |
-| `xml` | 98.6% | 4,534 | 71/72 |
+| Format         | Accuracy | Tokens | Correct/Total |
+| -------------- | -------- | ------ | ------------- |
+| `toon`         | 94.4%    | 1,444  | 68/72         |
+| `json-compact` | 91.7%    | 2,357  | 66/72         |
+| `yaml`         | 94.4%    | 2,797  | 68/72         |
+| `json-pretty`  | 97.2%    | 4,014  | 70/72         |
+| `xml`          | 98.6%    | 4,534  | 71/72         |
 
 </details>
 
@@ -708,8 +709,8 @@ import { encode } from '@toon-format/toon'
 const data = {
   users: [
     { id: 1, name: 'Ada', role: 'admin' },
-    { id: 2, name: 'Bob', role: 'user' }
-  ]
+    { id: 2, name: 'Bob', role: 'user' },
+  ],
 }
 
 console.log(encode(data))
@@ -742,7 +743,7 @@ import { encode } from '@toon-format/toon'
 // Remove sensitive fields
 const user = { name: 'Ada', password: 'secret', email: 'ada@example.com' }
 const safe = encode(user, {
-  replacer: (key, value) => key === 'password' ? undefined : value
+  replacer: (key, value) => (key === 'password' ? undefined : value),
 })
 // name: Ada
 // email: ada@example.com

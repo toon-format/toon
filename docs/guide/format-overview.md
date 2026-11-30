@@ -10,14 +10,14 @@ TOON syntax reference with concrete examples. See [Getting Started](/guide/getti
 
 A **form** is one rendering of a value. Which form you get follows from the data's shape and where it sits – you never choose by hand. Everything below is a variation on these four:
 
-| Form | Applies to | Looks like |
-| ---- | ---------- | ---------- |
-| [Inline](#primitive-arrays-inline-form) | Arrays of primitives | `tags[3]: admin,ops,dev` |
-| [List](#mixed-and-non-uniform-arrays-list-form) | Arrays that fit neither inline nor tabular form | `items[2]:` then `- ` per element |
-| [Tabular](#arrays-of-objects-tabular-form) | Arrays of uniform objects | `items[2]{sku,qty}:` then one row per element |
-| [Keyed tabular](#keyed-tabular-objects) | Objects whose values are uniform objects | `users[2:]{age,city}:` then one entry row per entry |
+| Form                                            | Applies to                                      | Looks like                                          |
+| ----------------------------------------------- | ----------------------------------------------- | --------------------------------------------------- |
+| [Inline](#primitive-arrays-inline-form)         | Arrays of primitives                            | `tags[3]: admin,ops,dev`                            |
+| [List](#mixed-and-non-uniform-arrays-list-form) | Arrays that fit neither inline nor tabular form | `items[2]:` then `- ` per element                   |
+| [Tabular](#arrays-of-objects-tabular-form)      | Arrays of uniform objects                       | `items[2]{sku,qty}:` then one row per element       |
+| [Keyed tabular](#keyed-tabular-objects)         | Objects whose values are uniform objects        | `users[2:]{age,city}:` then one entry row per entry |
 
-"Form" is deliberate: these are shapes *within* TOON, not sibling formats to JSON or YAML.
+"Form" is deliberate: these are shapes _within_ TOON, not sibling formats to JSON or YAML.
 
 ## Data Model
 
@@ -124,6 +124,7 @@ users[2]{id,name,role}:
 :::
 
 The header `items[2]{sku,qty,price}:` declares:
+
 - **Array length**: `[2]` means 2 rows
 - **Field names**: `{sku,qty,price}` defines the columns
 - **Active delimiter**: comma (default)
@@ -237,6 +238,7 @@ key[N<delimiter?>]<{fields}>:
 ```
 
 Where:
+
 - **N** is the non-negative integer length
 - **delimiter** (optional) explicitly declares the active delimiter:
   - Absent → comma (`,`)
@@ -317,13 +319,13 @@ note: This has inner spaces
 
 In quoted strings and keys, six escape sequences are valid:
 
-| Character | Escape |
-|-----------|--------|
-| Backslash (`\`) | `\\` |
-| Double quote (`"`) | `\"` |
-| Newline (U+000A) | `\n` |
-| Carriage return (U+000D) | `\r` |
-| Tab (U+0009) | `\t` |
+| Character                                 | Escape   |
+| ----------------------------------------- | -------- |
+| Backslash (`\`)                           | `\\`     |
+| Double quote (`"`)                        | `\"`     |
+| Newline (U+000A)                          | `\n`     |
+| Carriage return (U+000D)                  | `\r`     |
+| Tab (U+0009)                              | `\t`     |
 | Any other U+0000–U+001F control character | `\uXXXX` |
 
 Other escapes (e.g., `\x`, `\0`, `\b`) are always rejected, as are lone-surrogate `\uXXXX` values (U+D800–U+DFFF).
@@ -343,7 +345,7 @@ const obj = {
   data: 'example',
   toJSON() {
     return { info: this.data }
-  }
+  },
 }
 
 encode(obj)

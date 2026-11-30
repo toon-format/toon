@@ -3,11 +3,13 @@ import type { Question } from '../types.ts'
 import { QUESTION_LIMITS } from '../constants.ts'
 import { QuestionBuilder } from './utils.ts'
 
-export function generateNestedConfigQuestions(config: NestedConfig | undefined, getId: () => string): Question[] {
+export function generateNestedConfigQuestions(
+  config: NestedConfig | undefined,
+  getId: () => string,
+): Question[] {
   const questions: Question[] = []
 
-  if (!config)
-    return questions
+  if (!config) return questions
 
   // #region Field retrieval: top-level config values
   const fieldRetrievalQuestions = [
@@ -129,7 +131,9 @@ export function generateNestedConfigQuestions(config: NestedConfig | undefined, 
   // #endregion
 
   // #region Aggregation: providers with admin scope
-  const adminScopeProviderCount = config.authentication.providers.filter(p => p.scopes.includes('admin')).length
+  const adminScopeProviderCount = config.authentication.providers.filter((p) =>
+    p.scopes.includes('admin'),
+  ).length
   questions.push(
     new QuestionBuilder()
       .id(getId())
@@ -171,12 +175,24 @@ export function generateNestedConfigQuestions(config: NestedConfig | undefined, 
   // #endregion
 
   // #region Aggregation: additional nested counts
-  const totalPermissions = Object.values(config.permissions.roles).reduce((sum, role) => sum + role.permissions.length, 0)
-  const distinctPermissions = new Set(Object.values(config.permissions.roles).flatMap(r => r.permissions)).size
-  const totalVariants = Object.values(config.features).reduce((sum, f) => sum + f.variants.length, 0)
-  const highPriorityReplicas = config.database.replicas.filter(r => r.priority > 2).length
-  const featuresWithHighRollout = Object.values(config.features).filter(f => f.rollout > 50).length
-  const groupsWithMultipleRoles = Object.values(config.permissions.groups).filter(g => g.roles.length > 1).length
+  const totalPermissions = Object.values(config.permissions.roles).reduce(
+    (sum, role) => sum + role.permissions.length,
+    0,
+  )
+  const distinctPermissions = new Set(
+    Object.values(config.permissions.roles).flatMap((r) => r.permissions),
+  ).size
+  const totalVariants = Object.values(config.features).reduce(
+    (sum, f) => sum + f.variants.length,
+    0,
+  )
+  const highPriorityReplicas = config.database.replicas.filter((r) => r.priority > 2).length
+  const featuresWithHighRollout = Object.values(config.features).filter(
+    (f) => f.rollout > 50,
+  ).length
+  const groupsWithMultipleRoles = Object.values(config.permissions.groups).filter(
+    (g) => g.roles.length > 1,
+  ).length
 
   questions.push(
     new QuestionBuilder()
@@ -234,38 +250,46 @@ export function generateNestedConfigQuestions(config: NestedConfig | undefined, 
   const filteringQuestions = [
     {
       prompt: 'How many feature flags are enabled with rollout greater than 50%?',
-      groundTruth: String(Object.entries(config.features)
-        .filter(([_, f]) => f.enabled && f.rollout > 50).length),
+      groundTruth: String(
+        Object.entries(config.features).filter(([_, f]) => f.enabled && f.rollout > 50).length,
+      ),
     },
     {
       prompt: 'How many groups have the admin role?',
-      groundTruth: String(Object.entries(config.permissions.groups)
-        .filter(([_, g]) => g.roles.includes('admin')).length),
+      groundTruth: String(
+        Object.entries(config.permissions.groups).filter(([_, g]) => g.roles.includes('admin'))
+          .length,
+      ),
     },
     {
       prompt: 'How many database replicas have priority greater than 2 and port 5432?',
-      groundTruth: String(config.database.replicas
-        .filter(r => r.priority > 2 && r.port === 5432).length),
+      groundTruth: String(
+        config.database.replicas.filter((r) => r.priority > 2 && r.port === 5432).length,
+      ),
     },
     {
       prompt: 'How many authentication providers have more than 2 scopes?',
-      groundTruth: String(config.authentication.providers
-        .filter(p => p.scopes.length > 2).length),
+      groundTruth: String(
+        config.authentication.providers.filter((p) => p.scopes.length > 2).length,
+      ),
     },
     {
       prompt: 'How many roles have at least 5 permissions?',
-      groundTruth: String(Object.values(config.permissions.roles)
-        .filter(r => r.permissions.length >= 5).length),
+      groundTruth: String(
+        Object.values(config.permissions.roles).filter((r) => r.permissions.length >= 5).length,
+      ),
     },
     {
       prompt: 'How many feature flags are disabled with rollout less than 25%?',
-      groundTruth: String(Object.values(config.features)
-        .filter(f => !f.enabled && f.rollout < 25).length),
+      groundTruth: String(
+        Object.values(config.features).filter((f) => !f.enabled && f.rollout < 25).length,
+      ),
     },
     {
       prompt: 'How many enabled features have at least 2 variants?',
-      groundTruth: String(Object.values(config.features)
-        .filter(f => f.enabled && f.variants.length >= 2).length),
+      groundTruth: String(
+        Object.values(config.features).filter((f) => f.enabled && f.variants.length >= 2).length,
+      ),
     },
   ]
 

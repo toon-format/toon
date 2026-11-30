@@ -19,10 +19,10 @@ export function normalizeValue(value: unknown): JsonValue {
 
   // A host `toJSON` hook takes precedence over the default host-type mappings below.
   if (
-    typeof value === 'object'
-    && value !== null
-    && 'toJSON' in value
-    && typeof value.toJSON === 'function'
+    typeof value === 'object' &&
+    value !== null &&
+    'toJSON' in value &&
+    typeof value.toJSON === 'function'
   ) {
     const next = value.toJSON()
     // Avoid infinite recursion when `toJSON` returns the same object.
@@ -70,9 +70,7 @@ export function normalizeValue(value: unknown): JsonValue {
   }
 
   if (value instanceof Map) {
-    return Object.fromEntries(
-      Array.from(value, ([k, v]) => [String(k), normalizeValue(v)]),
-    )
+    return Object.fromEntries(Array.from(value, ([k, v]) => [String(k), normalizeValue(v)]))
   }
 
   if (isPlainObject(value)) {
@@ -99,13 +97,13 @@ function assertNoLoneSurrogate(value: string, context: string): void {
 
   for (let index = 0; index < value.length; index++) {
     const code = value.charCodeAt(index)
-    if (code < 0xD800 || code > 0xDFFF) {
+    if (code < 0xd800 || code > 0xdfff) {
       continue
     }
 
-    const isHighSurrogate = code <= 0xDBFF
+    const isHighSurrogate = code <= 0xdbff
     const next = value.charCodeAt(index + 1)
-    if (isHighSurrogate && next >= 0xDC00 && next <= 0xDFFF) {
+    if (isHighSurrogate && next >= 0xdc00 && next <= 0xdfff) {
       index++
       continue
     }
@@ -122,10 +120,10 @@ function assertNoLoneSurrogate(value: string, context: string): void {
 
 export function isJsonPrimitive(value: unknown): value is JsonPrimitive {
   return (
-    value === null
-    || typeof value === 'string'
-    || typeof value === 'number'
-    || typeof value === 'boolean'
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
   )
 }
 
@@ -158,16 +156,18 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 
 // #region Array type detection
 
-export function isArrayOfPrimitives(value: JsonArray | readonly EncodablePrimitive[]): value is readonly EncodablePrimitive[] {
-  return value.length === 0 || value.every(item => isEncodablePrimitive(item))
+export function isArrayOfPrimitives(
+  value: JsonArray | readonly EncodablePrimitive[],
+): value is readonly EncodablePrimitive[] {
+  return value.length === 0 || value.every((item) => isEncodablePrimitive(item))
 }
 
 export function isArrayOfArrays(value: JsonArray): value is readonly JsonArray[] {
-  return value.length === 0 || value.every(item => isJsonArray(item))
+  return value.length === 0 || value.every((item) => isJsonArray(item))
 }
 
 export function isArrayOfObjects(value: JsonArray): value is readonly JsonObject[] {
-  return value.length === 0 || value.every(item => isJsonObject(item))
+  return value.length === 0 || value.every((item) => isJsonObject(item))
 }
 
 // #endregion

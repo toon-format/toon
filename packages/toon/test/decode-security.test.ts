@@ -13,8 +13,7 @@ describe('decode security hardening', () => {
       expect(Object.hasOwn(decoded, prototypeKey)).toBe(true)
       expect(decoded[prototypeKey][marker]).toBe(true)
       expect(({} as Record<string, unknown>)[marker]).toBeUndefined()
-    }
-    finally {
+    } finally {
       delete (Object.prototype as Record<string, unknown>)[marker]
     }
   })

@@ -1,4 +1,13 @@
-import type { AnalyticsMetric, Contact, Employee, EventLog, FeatureFlag, NestedConfig, Order, Repository } from '../datasets.ts'
+import type {
+  AnalyticsMetric,
+  Contact,
+  Employee,
+  EventLog,
+  FeatureFlag,
+  NestedConfig,
+  Order,
+  Repository,
+} from '../datasets.ts'
 import type { Question } from '../types.ts'
 import { ACCURACY_DATASETS } from '../datasets.ts'
 import { generateAnalyticsQuestions } from './analytics.ts'
@@ -31,14 +40,25 @@ export function generateQuestions(): Question[] {
   const idGen = createIdGenerator()
   const getId = () => idGen.next().value
 
-  const tabular = (ACCURACY_DATASETS.find(d => d.name === 'tabular')?.data.employees as Employee[]) ?? []
-  const nested = (ACCURACY_DATASETS.find(d => d.name === 'nested')?.data.orders as Order[]) ?? []
-  const analytics = (ACCURACY_DATASETS.find(d => d.name === 'analytics')?.data.metrics as AnalyticsMetric[]) ?? []
-  const github = (ACCURACY_DATASETS.find(d => d.name === 'github')?.data.repositories as Repository[]) ?? []
-  const eventLogs = (ACCURACY_DATASETS.find(d => d.name === 'event-logs')?.data.logs as EventLog[]) ?? []
-  const nestedConfig = ACCURACY_DATASETS.find(d => d.name === 'nested-config')?.data as NestedConfig | undefined
-  const keyed = (ACCURACY_DATASETS.find(d => d.name === 'keyed')?.data.flags as Record<string, FeatureFlag>) ?? {}
-  const nestedGroup = (ACCURACY_DATASETS.find(d => d.name === 'nested-group')?.data.contacts as Contact[]) ?? []
+  const tabular =
+    (ACCURACY_DATASETS.find((d) => d.name === 'tabular')?.data.employees as Employee[]) ?? []
+  const nested = (ACCURACY_DATASETS.find((d) => d.name === 'nested')?.data.orders as Order[]) ?? []
+  const analytics =
+    (ACCURACY_DATASETS.find((d) => d.name === 'analytics')?.data.metrics as AnalyticsMetric[]) ?? []
+  const github =
+    (ACCURACY_DATASETS.find((d) => d.name === 'github')?.data.repositories as Repository[]) ?? []
+  const eventLogs =
+    (ACCURACY_DATASETS.find((d) => d.name === 'event-logs')?.data.logs as EventLog[]) ?? []
+  const nestedConfig = ACCURACY_DATASETS.find((d) => d.name === 'nested-config')?.data as
+    | NestedConfig
+    | undefined
+  const keyed =
+    (ACCURACY_DATASETS.find((d) => d.name === 'keyed')?.data.flags as Record<
+      string,
+      FeatureFlag
+    >) ?? {}
+  const nestedGroup =
+    (ACCURACY_DATASETS.find((d) => d.name === 'nested-group')?.data.contacts as Contact[]) ?? []
 
   questions.push(...generateTabularQuestions(tabular, getId))
   questions.push(...generateNestedQuestions(nested, getId))
@@ -49,7 +69,9 @@ export function generateQuestions(): Question[] {
   questions.push(...generateKeyedQuestions(keyed, getId))
   questions.push(...generateNestedGroupQuestions(nestedGroup, getId))
 
-  questions.push(...generateStructureQuestions(tabular, nested, analytics, github, eventLogs, getId))
+  questions.push(
+    ...generateStructureQuestions(tabular, nested, analytics, github, eventLogs, getId),
+  )
 
   questions.push(...generateStructuralValidationQuestions(getId))
 

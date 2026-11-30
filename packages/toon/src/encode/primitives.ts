@@ -51,8 +51,11 @@ export function encodeKey(key: string): string {
 
 // #region Value joining
 
-export function encodeAndJoinPrimitives(values: readonly EncodablePrimitive[], delimiter: string = DEFAULT_DELIMITER): string {
-  return values.map(v => encodePrimitive(v, delimiter)).join(delimiter)
+export function encodeAndJoinPrimitives(
+  values: readonly EncodablePrimitive[],
+  delimiter: string = DEFAULT_DELIMITER,
+): string {
+  return values.map((v) => encodePrimitive(v, delimiter)).join(delimiter)
 }
 
 // #endregion
@@ -92,7 +95,11 @@ export function formatHeader(
 
 function formatFieldSegment(fields: readonly FieldNode[], delimiter: string): string {
   return fields
-    .map(field => encodeKey(field.name) + (field.children ? `{${formatFieldSegment(field.children, delimiter)}}` : ''))
+    .map(
+      (field) =>
+        encodeKey(field.name) +
+        (field.children ? `{${formatFieldSegment(field.children, delimiter)}}` : ''),
+    )
     .join(delimiter)
 }
 

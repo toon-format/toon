@@ -1,6 +1,16 @@
-import type { DecodeOptions, DecodeStreamOptions, EncodeOptions, JsonStreamEvent, JsonValue, ResolvedEncodeOptions } from './types.ts'
+import type {
+  DecodeOptions,
+  DecodeStreamOptions,
+  EncodeOptions,
+  JsonStreamEvent,
+  JsonValue,
+  ResolvedEncodeOptions,
+} from './types.ts'
 import { DEFAULT_DELIMITER } from './constants.ts'
-import { decodeStream as decodeStreamCore, decodeStreamSync as decodeStreamSyncCore } from './decode/decoders.ts'
+import {
+  decodeStream as decodeStreamCore,
+  decodeStreamSync as decodeStreamSyncCore,
+} from './decode/decoders.ts'
 import { buildValueFromEvents } from './decode/event-builder.ts'
 import { encodeJsonValue } from './encode/encoders.ts'
 import { normalizeValue } from './encode/normalize.ts'
@@ -141,7 +151,10 @@ export function decodeFromLines(lines: Iterable<string>, options?: DecodeOptions
  * }
  * ```
  */
-export function decodeStreamSync(lines: Iterable<string>, options?: DecodeStreamOptions): Iterable<JsonStreamEvent> {
+export function decodeStreamSync(
+  lines: Iterable<string>,
+  options?: DecodeStreamOptions,
+): Iterable<JsonStreamEvent> {
   return decodeStreamSyncCore(lines, options)
 }
 

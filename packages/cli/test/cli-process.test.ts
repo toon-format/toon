@@ -26,7 +26,9 @@ describe('toon CLI as a child process', () => {
   it('exits with a failure status for a missing input', async () => {
     const directory = createDirectory()
 
-    const { stdout, stderr, exitCode } = await runCliProcess(['nonexistent.json'], { cwd: directory })
+    const { stdout, stderr, exitCode } = await runCliProcess(['nonexistent.json'], {
+      cwd: directory,
+    })
 
     expect(exitCode).toBe(1)
     expect(stdout).toBe('')

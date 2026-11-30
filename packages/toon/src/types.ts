@@ -3,7 +3,9 @@
 import type { Delimiter, DelimiterKey } from './constants.ts'
 
 export type JsonPrimitive = string | number | boolean | null
-export type JsonObject = { [Key in string]: JsonValue } & { [Key in string]?: JsonValue | undefined }
+export type JsonObject = { [Key in string]: JsonValue } & {
+  [Key in string]?: JsonValue | undefined
+}
 export type JsonArray = JsonValue[] | readonly JsonValue[]
 export type JsonValue = JsonPrimitive | JsonObject | JsonArray
 
@@ -73,7 +75,8 @@ export interface EncodeOptions {
   replacer?: EncodeReplacer
 }
 
-export type ResolvedEncodeOptions = Readonly<Required<Omit<EncodeOptions, 'replacer' | 'indent'>>> & Pick<EncodeOptions, 'replacer'>
+export type ResolvedEncodeOptions = Readonly<Required<Omit<EncodeOptions, 'replacer' | 'indent'>>> &
+  Pick<EncodeOptions, 'replacer'>
 
 // #endregion
 
@@ -104,13 +107,13 @@ export type DecodeStreamOptions = DecodeOptions
 
 // #region Streaming decoder types
 
-export type JsonStreamEvent
-  = | { type: 'startObject' }
-    | { type: 'endObject' }
-    | { type: 'startArray', length: number }
-    | { type: 'endArray' }
-    | { type: 'key', key: string }
-    | { type: 'primitive', value: JsonPrimitive }
+export type JsonStreamEvent =
+  | { type: 'startObject' }
+  | { type: 'endObject' }
+  | { type: 'startArray'; length: number }
+  | { type: 'endArray' }
+  | { type: 'key'; key: string }
+  | { type: 'primitive'; value: JsonPrimitive }
 
 // #endregion
 

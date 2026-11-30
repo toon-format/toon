@@ -17,7 +17,9 @@ export class RawString {
 
   constructor(value: string) {
     if (COMMENT_LINE_PATTERN.test(value)) {
-      throw new TypeError(`Raw string must not contain a line starting with "${COMMENT_MARKER}": ${JSON.stringify(value)}`)
+      throw new TypeError(
+        `Raw string must not contain a line starting with "${COMMENT_MARKER}": ${JSON.stringify(value)}`,
+      )
     }
     this.value = value
   }

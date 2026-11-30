@@ -21,28 +21,29 @@ export interface ModelDescriptor {
 }
 
 export const MODELS: ModelDescriptor[] = [
-  { id: 'claude-haiku-4-5-20251001', rpm: 50, create: () => anthropic('claude-haiku-4-5-20251001') },
+  {
+    id: 'claude-haiku-4-5-20251001',
+    rpm: 50,
+    create: () => anthropic('claude-haiku-4-5-20251001'),
+  },
   { id: 'gemini-3.6-flash', rpm: 25, create: () => google('gemini-3.6-flash') },
   { id: 'gpt-5.4-nano', rpm: 50, create: () => openai('gpt-5.4-nano') },
   { id: 'grok-4.5', rpm: 25, reasoning: 'low', create: () => xai('grok-4.5') },
 ]
 
-export async function evaluateQuestion(
-  {
-    question,
-    format,
-    formattedData,
-    model,
-    reasoning,
-  }:
-  {
-    question: Question
-    format: Format
-    formattedData: string
-    model: LanguageModelV4
-    reasoning?: LanguageModelV4CallOptions['reasoning']
-  },
-): Promise<EvaluationResult> {
+export async function evaluateQuestion({
+  question,
+  format,
+  formattedData,
+  model,
+  reasoning,
+}: {
+  question: Question
+  format: Format
+  formattedData: string
+  model: LanguageModelV4
+  reasoning?: LanguageModelV4CallOptions['reasoning']
+}): Promise<EvaluationResult> {
   const prompt = `
 ${format.primer}
 

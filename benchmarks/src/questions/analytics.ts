@@ -3,54 +3,63 @@ import type { Question } from '../types.ts'
 import { QUESTION_LIMITS, QUESTION_THRESHOLDS } from '../constants.ts'
 import { QuestionBuilder, rotateQuestions, SAMPLE_STRIDES } from './utils.ts'
 
-export function generateAnalyticsQuestions(metrics: AnalyticsMetric[], getId: () => string): Question[] {
+export function generateAnalyticsQuestions(
+  metrics: AnalyticsMetric[],
+  getId: () => string,
+): Question[] {
   const questions: Question[] = []
 
   // #region Field retrieval: date-based metrics
   const metricFieldGenerators: Array<(metric: AnalyticsMetric, getId: () => string) => Question> = [
-    (metric, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`What are the views for ${metric.date}?`)
-      .groundTruth(String(metric.views))
-      .type('field-retrieval')
-      .dataset('analytics')
-      .answerType('integer')
-      .build(),
-    (metric, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`What is the revenue for ${metric.date}?`)
-      .groundTruth(String(metric.revenue))
-      .type('field-retrieval')
-      .dataset('analytics')
-      .answerType('number')
-      .normalize({ decimalPlaces: 2 })
-      .build(),
-    (metric, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`What is the bounce rate for ${metric.date}?`)
-      .groundTruth(String(metric.bounceRate))
-      .type('field-retrieval')
-      .dataset('analytics')
-      .answerType('number')
-      .normalize({ decimalPlaces: 2 })
-      .build(),
-    (metric, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`How many conversions were there on ${metric.date}?`)
-      .groundTruth(String(metric.conversions))
-      .type('field-retrieval')
-      .dataset('analytics')
-      .answerType('integer')
-      .build(),
+    (metric, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`What are the views for ${metric.date}?`)
+        .groundTruth(String(metric.views))
+        .type('field-retrieval')
+        .dataset('analytics')
+        .answerType('integer')
+        .build(),
+    (metric, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`What is the revenue for ${metric.date}?`)
+        .groundTruth(String(metric.revenue))
+        .type('field-retrieval')
+        .dataset('analytics')
+        .answerType('number')
+        .normalize({ decimalPlaces: 2 })
+        .build(),
+    (metric, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`What is the bounce rate for ${metric.date}?`)
+        .groundTruth(String(metric.bounceRate))
+        .type('field-retrieval')
+        .dataset('analytics')
+        .answerType('number')
+        .normalize({ decimalPlaces: 2 })
+        .build(),
+    (metric, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`How many conversions were there on ${metric.date}?`)
+        .groundTruth(String(metric.conversions))
+        .type('field-retrieval')
+        .dataset('analytics')
+        .answerType('integer')
+        .build(),
   ]
 
-  questions.push(...rotateQuestions(
-    metrics,
-    metricFieldGenerators,
-    QUESTION_LIMITS.analytics.fieldRetrievalDates,
-    SAMPLE_STRIDES.ANALYTICS_FIELD,
-    getId,
-  ))
+  questions.push(
+    ...rotateQuestions(
+      metrics,
+      metricFieldGenerators,
+      QUESTION_LIMITS.analytics.fieldRetrievalDates,
+      SAMPLE_STRIDES.ANALYTICS_FIELD,
+      getId,
+    ),
+  )
   // #endregion
 
   // #region Aggregation: basic statistics
@@ -108,7 +117,7 @@ export function generateAnalyticsQuestions(metrics: AnalyticsMetric[], getId: ()
 
   // #region Aggregation: high views/conversions
   for (const threshold of QUESTION_THRESHOLDS.analytics.views) {
-    const count = metrics.filter(m => m.views > threshold).length
+    const count = metrics.filter((m) => m.views > threshold).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
@@ -122,7 +131,7 @@ export function generateAnalyticsQuestions(metrics: AnalyticsMetric[], getId: ()
   }
 
   for (const threshold of QUESTION_THRESHOLDS.analytics.conversions) {
-    const count = metrics.filter(m => m.conversions > threshold).length
+    const count = metrics.filter((m) => m.conversions > threshold).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
@@ -139,12 +148,16 @@ export function generateAnalyticsQuestions(metrics: AnalyticsMetric[], getId: ()
   // #region Filtering: multi-condition (views AND revenue)
   for (const threshold of QUESTION_THRESHOLDS.analytics.viewsForFiltering) {
     const count = metrics.filter(
-      m => m.views > threshold && m.conversions > QUESTION_THRESHOLDS.analytics.conversionsForFiltering,
+      (m) =>
+        m.views > threshold &&
+        m.conversions > QUESTION_THRESHOLDS.analytics.conversionsForFiltering,
     ).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
-        .prompt(`How many days had more than ${threshold} views and more than ${QUESTION_THRESHOLDS.analytics.conversionsForFiltering} conversions?`)
+        .prompt(
+          `How many days had more than ${threshold} views and more than ${QUESTION_THRESHOLDS.analytics.conversionsForFiltering} conversions?`,
+        )
         .groundTruth(String(count))
         .type('filtering')
         .dataset('analytics')
@@ -157,12 +170,15 @@ export function generateAnalyticsQuestions(metrics: AnalyticsMetric[], getId: ()
   // #region Filtering: revenue thresholds
   for (const threshold of QUESTION_THRESHOLDS.analytics.revenueThresholds) {
     const count = metrics.filter(
-      m => m.revenue > threshold && m.views > QUESTION_THRESHOLDS.analytics.viewsThresholdForRevenue,
+      (m) =>
+        m.revenue > threshold && m.views > QUESTION_THRESHOLDS.analytics.viewsThresholdForRevenue,
     ).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
-        .prompt(`How many days had revenue greater than ${threshold} with views above ${QUESTION_THRESHOLDS.analytics.viewsThresholdForRevenue}?`)
+        .prompt(
+          `How many days had revenue greater than ${threshold} with views above ${QUESTION_THRESHOLDS.analytics.viewsThresholdForRevenue}?`,
+        )
         .groundTruth(String(count))
         .type('filtering')
         .dataset('analytics')
@@ -175,12 +191,16 @@ export function generateAnalyticsQuestions(metrics: AnalyticsMetric[], getId: ()
   // #region Filtering: clicks and conversions
   for (const threshold of QUESTION_THRESHOLDS.analytics.clicksForFiltering) {
     const count = metrics.filter(
-      m => m.clicks > threshold && m.conversions > QUESTION_THRESHOLDS.analytics.conversionsForClickFiltering,
+      (m) =>
+        m.clicks > threshold &&
+        m.conversions > QUESTION_THRESHOLDS.analytics.conversionsForClickFiltering,
     ).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
-        .prompt(`How many days had more than ${threshold} clicks and more than ${QUESTION_THRESHOLDS.analytics.conversionsForClickFiltering} conversions?`)
+        .prompt(
+          `How many days had more than ${threshold} clicks and more than ${QUESTION_THRESHOLDS.analytics.conversionsForClickFiltering} conversions?`,
+        )
         .groundTruth(String(count))
         .type('filtering')
         .dataset('analytics')
@@ -193,12 +213,15 @@ export function generateAnalyticsQuestions(metrics: AnalyticsMetric[], getId: ()
   // #region Filtering: revenue and bounce rate
   for (const threshold of QUESTION_THRESHOLDS.analytics.revenueForBounceRate) {
     const count = metrics.filter(
-      m => m.revenue > threshold && m.bounceRate < QUESTION_THRESHOLDS.analytics.bounceRateThreshold,
+      (m) =>
+        m.revenue > threshold && m.bounceRate < QUESTION_THRESHOLDS.analytics.bounceRateThreshold,
     ).length
     questions.push(
       new QuestionBuilder()
         .id(getId())
-        .prompt(`How many days had revenue greater than ${threshold} with bounce rate below ${QUESTION_THRESHOLDS.analytics.bounceRateThreshold}?`)
+        .prompt(
+          `How many days had revenue greater than ${threshold} with bounce rate below ${QUESTION_THRESHOLDS.analytics.bounceRateThreshold}?`,
+        )
         .groundTruth(String(count))
         .type('filtering')
         .dataset('analytics')

@@ -15,17 +15,35 @@ import { QuestionBuilder } from './utils.ts'
  * - CSV disadvantage: No length metadata; only a narrower row can hint at width loss
  * - JSON/YAML/XML disadvantage: Truncation and extra rows stay valid and undetectable in principle
  */
-export function generateStructuralValidationQuestions(
-  getId: () => string,
-): Question[] {
+export function generateStructuralValidationQuestions(getId: () => string): Question[] {
   const questions: Question[] = []
 
   const validationFixtures = [
-    { dataset: 'structural-validation-control', isValid: true, description: 'Valid complete dataset, text passed through untouched (control)' },
-    { dataset: 'structural-validation-truncated', isValid: false, description: 'Encoded text truncated: last 3 row lines removed' },
-    { dataset: 'structural-validation-extra-rows', isValid: false, description: 'Encoded text gains 3 rows past the declared length' },
-    { dataset: 'structural-validation-width-mismatch', isValid: false, description: 'One cell dropped from row 10 of the encoded text' },
-    { dataset: 'structural-validation-missing-fields', isValid: false, description: 'Email value removed from every 5th record of the encoded text' },
+    {
+      dataset: 'structural-validation-control',
+      isValid: true,
+      description: 'Valid complete dataset, text passed through untouched (control)',
+    },
+    {
+      dataset: 'structural-validation-truncated',
+      isValid: false,
+      description: 'Encoded text truncated: last 3 row lines removed',
+    },
+    {
+      dataset: 'structural-validation-extra-rows',
+      isValid: false,
+      description: 'Encoded text gains 3 rows past the declared length',
+    },
+    {
+      dataset: 'structural-validation-width-mismatch',
+      isValid: false,
+      description: 'One cell dropped from row 10 of the encoded text',
+    },
+    {
+      dataset: 'structural-validation-missing-fields',
+      isValid: false,
+      description: 'Email value removed from every 5th record of the encoded text',
+    },
   ] as const
 
   for (const fixture of validationFixtures) {

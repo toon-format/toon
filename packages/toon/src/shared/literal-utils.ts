@@ -13,11 +13,9 @@ export function isBooleanOrNullLiteral(token: string): boolean {
  * Rejects numbers with leading zeros (except `"0"` itself or decimals like `"0.5"`).
  */
 export function isNumericLiteral(token: string): boolean {
-  if (!token)
-    return false
+  if (!token) return false
 
-  if (!NUMERIC_LITERAL_PATTERN.test(token))
-    return false
+  if (!NUMERIC_LITERAL_PATTERN.test(token)) return false
 
   const numericValue = Number(token)
   return !Number.isNaN(numericValue) && Number.isFinite(numericValue)

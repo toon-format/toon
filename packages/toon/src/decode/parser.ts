@@ -1,14 +1,34 @@
 import type { ArrayHeaderInfo, Delimiter, FieldNode, JsonPrimitive } from '../types.ts'
-import { BACKSLASH, CLOSE_BRACE, CLOSE_BRACKET, COLON, DELIMITERS, DOUBLE_QUOTE, FALSE_LITERAL, NULL_LITERAL, OPEN_BRACE, OPEN_BRACKET, PIPE, SPACE, TAB, TRUE_LITERAL } from '../constants.ts'
+import {
+  BACKSLASH,
+  CLOSE_BRACE,
+  CLOSE_BRACKET,
+  COLON,
+  DELIMITERS,
+  DOUBLE_QUOTE,
+  FALSE_LITERAL,
+  NULL_LITERAL,
+  OPEN_BRACE,
+  OPEN_BRACKET,
+  PIPE,
+  SPACE,
+  TAB,
+  TRUE_LITERAL,
+} from '../constants.ts'
 import { isBooleanOrNullLiteral, isNumericLiteral } from '../shared/literal-utils.ts'
-import { findClosingQuote, findUnquotedChar, trimSpaces, unescapeString } from '../shared/string-utils.ts'
+import {
+  findClosingQuote,
+  findUnquotedChar,
+  trimSpaces,
+  unescapeString,
+} from '../shared/string-utils.ts'
 
 // #region Array header parsing
 
-export type ArrayHeaderParseResult
-  = | { kind: 'header', header: ArrayHeaderInfo, inlineValues?: string, strictError?: string }
-    | { kind: 'notHeader' }
-    | { kind: 'invalid', reason: string }
+export type ArrayHeaderParseResult =
+  | { kind: 'header'; header: ArrayHeaderInfo; inlineValues?: string; strictError?: string }
+  | { kind: 'notHeader' }
+  | { kind: 'invalid'; reason: string }
 
 /**
  * Detects and parses an array-header line into a typed result, staying free of
@@ -31,8 +51,7 @@ export function parseArrayHeaderLine(
     }
 
     bracketStart = closingQuoteIndex + 1
-  }
-  else {
+  } else {
     bracketStart = findUnquotedChar(content, OPEN_BRACKET)
   }
 
@@ -62,9 +81,10 @@ export function parseArrayHeaderLine(
       const trimmedGap = trimWhitespace(gapBeforeBrace)
       return {
         kind: 'invalid',
-        reason: trimmedGap === ''
-          ? `Unexpected whitespace between bracket segment and field list`
-          : `Unexpected content "${trimmedGap}" between bracket segment and field list`,
+        reason:
+          trimmedGap === ''
+            ? `Unexpected whitespace between bracket segment and field list`
+            : `Unexpected content "${trimmedGap}" between bracket segment and field list`,
       }
     }
 
@@ -85,9 +105,10 @@ export function parseArrayHeaderLine(
     const trimmedGap = trimWhitespace(gapBeforeColon)
     return {
       kind: 'invalid',
-      reason: trimmedGap === ''
-        ? `Unexpected whitespace between bracket segment and colon`
-        : `Unexpected content "${trimmedGap}" between bracket segment and colon`,
+      reason:
+        trimmedGap === ''
+          ? `Unexpected whitespace between bracket segment and colon`
+          : `Unexpected content "${trimmedGap}" between bracket segment and colon`,
     }
   }
 
@@ -107,8 +128,7 @@ export function parseArrayHeaderLine(
   let parsedBracket: ReturnType<typeof parseBracketSegment>
   try {
     parsedBracket = parseBracketSegment(bracketContent, defaultDelimiter)
-  }
-  catch (error) {
+  } catch (error) {
     return { kind: 'invalid', reason: (error as Error).message }
   }
 
@@ -130,8 +150,7 @@ export function parseArrayHeaderLine(
 
       try {
         fields = parseFieldEntries(fieldsContent, delimiter)
-      }
-      catch (error) {
+      } catch (error) {
         return { kind: 'invalid', reason: (error as Error).message }
       }
     }
@@ -151,7 +170,10 @@ export function parseArrayHeaderLine(
   // A fields-bearing header, keyed or not, carries no inline content;
   // decoding the values as an inline array would silently drop the fields.
   if (fields && afterColon) {
-    return { kind: 'invalid', reason: duplicateReason ?? 'Unexpected content after fields-bearing header colon' }
+    return {
+      kind: 'invalid',
+      reason: duplicateReason ?? 'Unexpected content after fields-bearing header colon',
+    }
   }
 
   return {
@@ -173,15 +195,14 @@ const BRACKET_LENGTH_PATTERN = /^(?:0|[1-9]\d*)$/
 export function parseBracketSegment(
   seg: string,
   defaultDelimiter: Delimiter,
-): { length: number, delimiter: Delimiter, keyed: boolean } {
+): { length: number; delimiter: Delimiter; keyed: boolean } {
   let content = seg
 
   let delimiter = defaultDelimiter
   if (content.endsWith(TAB)) {
     delimiter = DELIMITERS.tab
     content = content.slice(0, -1)
-  }
-  else if (content.endsWith(PIPE)) {
+  } else if (content.endsWith(PIPE)) {
     delimiter = DELIMITERS.pipe
     content = content.slice(0, -1)
   }
@@ -195,7 +216,9 @@ export function parseBracketSegment(
   }
 
   if (!BRACKET_LENGTH_PATTERN.test(content)) {
-    throw new SyntaxError(`Invalid array length: "${seg}" (expected non-negative integer with no leading zeros)`)
+    throw new SyntaxError(
+      `Invalid array length: "${seg}" (expected non-negative integer with no leading zeros)`,
+    )
   }
 
   return { length: Number.parseInt(content, 10), delimiter, keyed }
@@ -274,11 +297,9 @@ function splitFieldEntries(content: string, delimiter: Delimiter): string[] {
     if (!inQuotes) {
       if (char === OPEN_BRACE) {
         braceDepth++
-      }
-      else if (char === CLOSE_BRACE) {
+      } else if (char === CLOSE_BRACE) {
         braceDepth--
-      }
-      else if (char === delimiter && braceDepth === 0) {
+      } else if (char === delimiter && braceDepth === 0) {
         entries.push(entryBuffer)
         entryBuffer = ''
         i++
@@ -320,8 +341,7 @@ export function findMatchingBrace(content: string, braceStart: number): number {
     if (!inQuotes) {
       if (char === OPEN_BRACE) {
         braceDepth++
-      }
-      else if (char === CLOSE_BRACE) {
+      } else if (char === CLOSE_BRACE) {
         braceDepth--
         if (braceDepth === 0) {
           return i
@@ -366,18 +386,18 @@ export function countLeafFields(fields: readonly FieldNode[]): number {
 
 const DELIMITER_CANDIDATES: readonly Delimiter[] = [',', '\t', '|']
 
-function findUnquotedMismatchedDelimiter(content: string, activeDelimiter: Delimiter): Delimiter | undefined {
+function findUnquotedMismatchedDelimiter(
+  content: string,
+  activeDelimiter: Delimiter,
+): Delimiter | undefined {
   for (const candidate of DELIMITER_CANDIDATES) {
-    if (candidate === activeDelimiter)
-      continue
-    if (findUnquotedChar(content, candidate) !== -1)
-      return candidate
+    if (candidate === activeDelimiter) continue
+    if (findUnquotedChar(content, candidate) !== -1) return candidate
   }
 }
 
 function formatDelimiter(delimiter: Delimiter): string {
-  if (delimiter === '\t')
-    return '\\t'
+  if (delimiter === '\t') return '\\t'
   return delimiter
 }
 
@@ -427,7 +447,7 @@ export function parseDelimitedValues(input: string, delimiter: Delimiter): strin
 }
 
 export function mapRowValuesToPrimitives(values: string[]): JsonPrimitive[] {
-  return values.map(v => parsePrimitiveToken(v))
+  return values.map((v) => parsePrimitiveToken(v))
 }
 
 // #endregion
@@ -446,12 +466,9 @@ export function parsePrimitiveToken(token: string): JsonPrimitive {
   }
 
   if (isBooleanOrNullLiteral(trimmedToken)) {
-    if (trimmedToken === TRUE_LITERAL)
-      return true
-    if (trimmedToken === FALSE_LITERAL)
-      return false
-    if (trimmedToken === NULL_LITERAL)
-      return null
+    if (trimmedToken === TRUE_LITERAL) return true
+    if (trimmedToken === FALSE_LITERAL) return false
+    if (trimmedToken === NULL_LITERAL) return null
   }
 
   if (isNumericLiteral(trimmedToken)) {
@@ -483,7 +500,7 @@ export function parseStringLiteral(token: string): string {
   return trimmedToken
 }
 
-export function parseUnquotedKey(content: string, start: number): { key: string, end: number } {
+export function parseUnquotedKey(content: string, start: number): { key: string; end: number } {
   // A raw scan would cut `a "b:c" d: 1` at the quoted colon and split the key in two.
   const colonIndex = findUnquotedChar(content, COLON, start)
 
@@ -494,7 +511,7 @@ export function parseUnquotedKey(content: string, start: number): { key: string,
   return { key: trimSpaces(content.slice(start, colonIndex)), end: colonIndex + 1 }
 }
 
-export function parseQuotedKey(content: string, start: number): { key: string, end: number } {
+export function parseQuotedKey(content: string, start: number): { key: string; end: number } {
   const closingQuoteIndex = findClosingQuote(content, start)
 
   if (closingQuoteIndex === -1) {
@@ -504,8 +521,7 @@ export function parseQuotedKey(content: string, start: number): { key: string, e
   const keyContent = content.slice(start + 1, closingQuoteIndex)
   const key = unescapeString(keyContent)
   let parsePosition = closingQuoteIndex + 1
-  while (content[parsePosition] === SPACE)
-    parsePosition++
+  while (content[parsePosition] === SPACE) parsePosition++
 
   if (parsePosition >= content.length || content[parsePosition] !== COLON) {
     throw new SyntaxError('Missing colon after key')
@@ -515,7 +531,7 @@ export function parseQuotedKey(content: string, start: number): { key: string, e
   return { key, end: parsePosition }
 }
 
-export function parseKeyToken(content: string, start: number): { key: string, end: number } {
+export function parseKeyToken(content: string, start: number): { key: string; end: number } {
   return content[start] === DOUBLE_QUOTE
     ? parseQuotedKey(content, start)
     : parseUnquotedKey(content, start)

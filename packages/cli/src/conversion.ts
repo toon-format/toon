@@ -23,9 +23,11 @@ export async function encodeToToon(config: {
   let data: unknown
   try {
     data = JSON.parse(jsonContent)
-  }
-  catch (error) {
-    throw new CliError(`Failed to parse JSON: ${Error.isError(error) ? error.message : String(error)}`, { cause: error })
+  } catch (error) {
+    throw new CliError(
+      `Failed to parse JSON: ${Error.isError(error) ? error.message : String(error)}`,
+      { cause: error },
+    )
   }
 
   const encodeOptions: EncodeOptions = {
@@ -39,8 +41,7 @@ export async function encodeToToon(config: {
 
     if (config.output) {
       await fsp.writeFile(config.output, `${toonOutput}\n`, 'utf-8')
-    }
-    else {
+    } else {
       console.log(toonOutput)
     }
 
@@ -57,9 +58,11 @@ export async function encodeToToon(config: {
 
     log.info(`Token estimates: ~${jsonTokens} (JSON) → ~${toonTokens} (TOON)`)
     log.success(`Saved ~${diff} tokens (-${percent}%)`)
-  }
-  else {
-    await writeStream(encodeLines(data, encodeOptions), { outputPath: config.output, separator: '\n' })
+  } else {
+    await writeStream(encodeLines(data, encodeOptions), {
+      outputPath: config.output,
+      separator: '\n',
+    })
 
     if (config.output) {
       const relativeInputPath = formatInputLabel(config.input)
@@ -99,32 +102,31 @@ export async function decodeToJson(config: {
 
 async function writeStream(
   pieces: AsyncIterable<string> | Iterable<string>,
-  options: { outputPath?: string, separator: string },
+  options: { outputPath?: string; separator: string },
 ): Promise<void> {
   const { outputPath, separator } = options
   let fileHandle: FileHandle | undefined
 
   try {
-    if (outputPath)
-      fileHandle = await fsp.open(outputPath, 'w')
+    if (outputPath) fileHandle = await fsp.open(outputPath, 'w')
 
     const handle = fileHandle
     const write = handle
       ? (text: string) => handle.write(text)
-      : (text: string) => { process.stdout.write(text) }
+      : (text: string) => {
+          process.stdout.write(text)
+        }
 
     let isFirst = true
     for await (const piece of pieces) {
-      if (!isFirst && separator)
-        await write(separator)
+      if (!isFirst && separator) await write(separator)
 
       await write(piece)
       isFirst = false
     }
 
     await write('\n')
-  }
-  finally {
+  } finally {
     await fileHandle?.close()
   }
 }

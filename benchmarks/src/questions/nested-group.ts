@@ -6,60 +6,66 @@ import { QuestionBuilder, rotateQuestions, SAMPLE_STRIDES } from './utils.ts'
 export function generateNestedGroupQuestions(contacts: Contact[], getId: () => string): Question[] {
   const questions: Question[] = []
 
-  if (contacts.length === 0)
-    return questions
+  if (contacts.length === 0) return questions
 
   // #region Field retrieval: primitive and nested-object fields by contact name
   const contactFieldGenerators: Array<(contact: Contact, getId: () => string) => Question> = [
-    (contact, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`What city is ${contact.name}'s address in?`)
-      .groundTruth(contact.address.city)
-      .type('field-retrieval')
-      .dataset('nested-group')
-      .answerType('string')
-      .build(),
-    (contact, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`What country does ${contact.name} live in?`)
-      .groundTruth(contact.address.country)
-      .type('field-retrieval')
-      .dataset('nested-group')
-      .answerType('string')
-      .build(),
-    (contact, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`What plan is ${contact.name} on?`)
-      .groundTruth(contact.plan.name)
-      .type('field-retrieval')
-      .dataset('nested-group')
-      .answerType('string')
-      .build(),
-    (contact, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`What is the price of ${contact.name}'s plan?`)
-      .groundTruth(String(contact.plan.price))
-      .type('field-retrieval')
-      .dataset('nested-group')
-      .answerType('integer')
-      .build(),
-    (contact, getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`How old is ${contact.name}?`)
-      .groundTruth(String(contact.age))
-      .type('field-retrieval')
-      .dataset('nested-group')
-      .answerType('integer')
-      .build(),
+    (contact, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`What city is ${contact.name}'s address in?`)
+        .groundTruth(contact.address.city)
+        .type('field-retrieval')
+        .dataset('nested-group')
+        .answerType('string')
+        .build(),
+    (contact, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`What country does ${contact.name} live in?`)
+        .groundTruth(contact.address.country)
+        .type('field-retrieval')
+        .dataset('nested-group')
+        .answerType('string')
+        .build(),
+    (contact, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`What plan is ${contact.name} on?`)
+        .groundTruth(contact.plan.name)
+        .type('field-retrieval')
+        .dataset('nested-group')
+        .answerType('string')
+        .build(),
+    (contact, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`What is the price of ${contact.name}'s plan?`)
+        .groundTruth(String(contact.plan.price))
+        .type('field-retrieval')
+        .dataset('nested-group')
+        .answerType('integer')
+        .build(),
+    (contact, getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`How old is ${contact.name}?`)
+        .groundTruth(String(contact.age))
+        .type('field-retrieval')
+        .dataset('nested-group')
+        .answerType('integer')
+        .build(),
   ]
 
-  questions.push(...rotateQuestions(
-    contacts,
-    contactFieldGenerators,
-    QUESTION_LIMITS.nestedGroup.fieldRetrieval,
-    SAMPLE_STRIDES.CONTACT_FIELD,
-    getId,
-  ))
+  questions.push(
+    ...rotateQuestions(
+      contacts,
+      contactFieldGenerators,
+      QUESTION_LIMITS.nestedGroup.fieldRetrieval,
+      SAMPLE_STRIDES.CONTACT_FIELD,
+      getId,
+    ),
+  )
   // #endregion
 
   // #region Structure awareness: row count, top-level and nested field lists, positional field
@@ -84,7 +90,7 @@ export function generateNestedGroupQuestions(contacts: Contact[], getId: () => s
       .build(),
     new QuestionBuilder()
       .id(getId())
-      .prompt('What are the field names within a contact\'s address (comma-separated, in order)?')
+      .prompt("What are the field names within a contact's address (comma-separated, in order)?")
       .groundTruth('city,country')
       .type('structure-awareness')
       .dataset('nested-group')
@@ -92,7 +98,7 @@ export function generateNestedGroupQuestions(contacts: Contact[], getId: () => s
       .build(),
     new QuestionBuilder()
       .id(getId())
-      .prompt('What are the field names within a contact\'s plan (comma-separated, in order)?')
+      .prompt("What are the field names within a contact's plan (comma-separated, in order)?")
       .groundTruth('name,price')
       .type('structure-awareness')
       .dataset('nested-group')

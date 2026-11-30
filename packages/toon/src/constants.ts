@@ -52,7 +52,7 @@ export const DELIMITERS = {
 } as const
 
 export type DelimiterKey = keyof typeof DELIMITERS
-export type Delimiter = typeof DELIMITERS[DelimiterKey]
+export type Delimiter = (typeof DELIMITERS)[DelimiterKey]
 
 export const DEFAULT_DELIMITER: Delimiter = DELIMITERS.comma
 

@@ -1,5 +1,12 @@
 import type { Format } from './formats.ts'
-import type { Dataset, DatasetName, EfficiencyRanking, EvaluationResult, FormatResult, Question } from './types.ts'
+import type {
+  Dataset,
+  DatasetName,
+  EfficiencyRanking,
+  EvaluationResult,
+  FormatResult,
+  Question,
+} from './types.ts'
 import { QUESTION_TYPE_LABELS, QUESTION_TYPES } from './constants.ts'
 import { ACCURACY_DATASETS } from './datasets.ts'
 import { MODELS } from './evaluate.ts'
@@ -13,7 +20,7 @@ const EFFICIENCY_CHART_STYLE: 'vertical' | 'horizontal' = 'horizontal'
 // Datasets flat enough for CSV to represent – the shared population every format
 // can answer, used to compare CSV against the other formats on equal footing.
 const FLAT_DATASET_NAMES: ReadonlySet<DatasetName> = new Set(
-  ACCURACY_DATASETS.filter(supportsCSV).map(dataset => dataset.name),
+  ACCURACY_DATASETS.filter(supportsCSV).map((dataset) => dataset.name),
 )
 
 /**
@@ -22,15 +29,12 @@ const FLAT_DATASET_NAMES: ReadonlySet<DatasetName> = new Set(
  * @remarks
  * Includes primer tokens for a fairer comparison across formats.
  */
-export function calculateTokenCounts(
-  formats: Record<string, Format>,
-): Record<string, number> {
+export function calculateTokenCounts(formats: Record<string, Format>): Record<string, number> {
   const tokenCounts: Record<string, number> = {}
 
   for (const [formatName, format] of Object.entries(formats)) {
     for (const dataset of ACCURACY_DATASETS) {
-      if (formatName === 'csv' && !supportsCSV(dataset))
-        continue
+      if (formatName === 'csv' && !supportsCSV(dataset)) continue
 
       const formattedData = encodeDataset(format, dataset)
       const primer = format.primer
@@ -56,39 +60,39 @@ export function calculateFormatResults(
   tokenCounts: Record<string, number>,
   tokenDatasetNames?: ReadonlySet<DatasetName>,
 ): FormatResult[] {
-  const formatNames = [...new Set(results.map(r => r.format))]
+  const formatNames = [...new Set(results.map((r) => r.format))]
 
-  return formatNames.map((formatName) => {
-    const formatResults = results.filter(r => r.format === formatName)
-    const correctCount = formatResults.filter(r => r.isCorrect).length
-    const totalCount = formatResults.length
-    const accuracy = correctCount / totalCount
+  return formatNames
+    .map((formatName) => {
+      const formatResults = results.filter((r) => r.format === formatName)
+      const correctCount = formatResults.filter((r) => r.isCorrect).length
+      const totalCount = formatResults.length
+      const accuracy = correctCount / totalCount
 
-    const formatTokenEntries = Object.entries(tokenCounts)
-      .filter(([key]) => {
-        if (!key.startsWith(`${formatName}-`))
-          return false
+      const formatTokenEntries = Object.entries(tokenCounts).filter(([key]) => {
+        if (!key.startsWith(`${formatName}-`)) return false
 
         // Slice after the known `formatName` prefix – both format and dataset
         // names contain hyphens, so splitting on '-' would be ambiguous.
-        if (!tokenDatasetNames)
-          return true
+        if (!tokenDatasetNames) return true
 
         return tokenDatasetNames.has(key.slice(formatName.length + 1) as DatasetName)
       })
-    const avgTokens = formatTokenEntries.reduce((sum, [, tokens]) => sum + tokens, 0) / formatTokenEntries.length
+      const avgTokens =
+        formatTokenEntries.reduce((sum, [, tokens]) => sum + tokens, 0) / formatTokenEntries.length
 
-    const averageLatency = formatResults.reduce((sum, r) => sum + r.latencyMs, 0) / totalCount
+      const averageLatency = formatResults.reduce((sum, r) => sum + r.latencyMs, 0) / totalCount
 
-    return {
-      format: formatName,
-      accuracy,
-      totalTokens: Math.round(avgTokens),
-      averageLatency: Math.round(averageLatency),
-      correctCount,
-      totalCount,
-    }
-  }).sort((a, b) => b.accuracy - a.accuracy)
+      return {
+        format: formatName,
+        accuracy,
+        totalTokens: Math.round(avgTokens),
+        averageLatency: Math.round(averageLatency),
+        correctCount,
+        totalCount,
+      }
+    })
+    .sort((a, b) => b.accuracy - a.accuracy)
 }
 
 export function generateAccuracyReport(
@@ -96,28 +100,30 @@ export function generateAccuracyReport(
   tokenCounts: Record<string, number>,
 ): string {
   const questions = generateQuestions()
-  const totalQuestions = [...new Set(results.map(r => r.questionId))].length
-  const modelIds = MODELS.map(m => m.id)
-  const modelNames = modelIds.filter(id => results.some(r => r.model === id))
+  const totalQuestions = [...new Set(results.map((r) => r.questionId))].length
+  const modelIds = MODELS.map((m) => m.id)
+  const modelNames = modelIds.filter((id) => results.some((r) => r.model === id))
 
   // Overall track excludes CSV entirely – it cannot represent nested datasets,
   // so its numbers would otherwise cover an easier subset than every other format.
   const allDatasetsFormatResults = calculateFormatResults(
-    results.filter(r => r.format !== 'csv'),
+    results.filter((r) => r.format !== 'csv'),
     tokenCounts,
   )
 
   // Flat-only track puts every format on the same question population, the one
   // CSV can actually represent, so CSV can be compared fairly here.
   const flatQuestionIds = new Set(
-    questions.filter(question => FLAT_DATASET_NAMES.has(question.dataset)).map(question => question.id),
+    questions
+      .filter((question) => FLAT_DATASET_NAMES.has(question.dataset))
+      .map((question) => question.id),
   )
   const flatOnlyFormatResults = calculateFormatResults(
-    results.filter(r => flatQuestionIds.has(r.questionId)),
+    results.filter((r) => flatQuestionIds.has(r.questionId)),
     tokenCounts,
     FLAT_DATASET_NAMES,
   )
-  const flatOnlyCsvResult = flatOnlyFormatResults.find(r => r.format === 'csv')
+  const flatOnlyCsvResult = flatOnlyFormatResults.find((r) => r.format === 'csv')
 
   // Detailed breakdowns recompute accuracy from raw results, so keeping CSV in
   // their full-population input is intentional.
@@ -158,16 +164,17 @@ function generateFlatOnlyAccuracyTable(
   flatOnlyFormatResults: FormatResult[],
   modelCount: number,
 ): string {
-  const rows = flatOnlyFormatResults.map((fr) => {
-    const confidenceInterval = wilsonInterval(fr.correctCount, fr.totalCount)
-    const marginString = `±${(confidenceInterval.halfWidth * 100).toFixed(1)}`
+  const rows = flatOnlyFormatResults
+    .map((fr) => {
+      const confidenceInterval = wilsonInterval(fr.correctCount, fr.totalCount)
+      const marginString = `±${(confidenceInterval.halfWidth * 100).toFixed(1)}`
 
-    return `| \`${fr.format}\` | ${(fr.accuracy * 100).toFixed(1)}% ${marginString} | ${fr.correctCount}/${fr.totalCount} | ${fr.totalTokens.toLocaleString('en-US')} |`
-  }).join('\n')
+      return `| \`${fr.format}\` | ${(fr.accuracy * 100).toFixed(1)}% ${marginString} | ${fr.correctCount}/${fr.totalCount} | ${fr.totalTokens.toLocaleString('en-US')} |`
+    })
+    .join('\n')
 
-  const flatQuestionCount = flatOnlyFormatResults.length > 0
-    ? flatOnlyFormatResults[0]!.totalCount / modelCount
-    : 0
+  const flatQuestionCount =
+    flatOnlyFormatResults.length > 0 ? flatOnlyFormatResults[0]!.totalCount / modelCount : 0
 
   return `
 Every format answers the same ${flatQuestionCount} flat-dataset questions per model, so CSV can be compared on equal footing here.
@@ -179,19 +186,23 @@ ${rows}
 }
 
 function generateDatasetCatalog(datasets: Dataset[]): string {
-  const rows = datasets.map((dataset) => {
-    const csvSupport = supportsCSV(dataset) ? '✓' : '✗'
-    const first = Object.values(dataset.data)[0]
-    // Keyed maps expose their entries as an object, not an array – count keys so
-    // the catalog reports the real entry count instead of a misleading 1.
-    const rowCount = Array.isArray(first)
-      ? first.length
-      : (first && typeof first === 'object' ? Object.keys(first).length : 1)
-    const structure = dataset.metadata.structureClass
-    const eligibility = `${dataset.metadata.tabularEligibility}%`
+  const rows = datasets
+    .map((dataset) => {
+      const csvSupport = supportsCSV(dataset) ? '✓' : '✗'
+      const first = Object.values(dataset.data)[0]
+      // Keyed maps expose their entries as an object, not an array – count keys so
+      // the catalog reports the real entry count instead of a misleading 1.
+      const rowCount = Array.isArray(first)
+        ? first.length
+        : first && typeof first === 'object'
+          ? Object.keys(first).length
+          : 1
+      const structure = dataset.metadata.structureClass
+      const eligibility = `${dataset.metadata.tabularEligibility}%`
 
-    return `| ${dataset.description} | ${rowCount} | ${structure} | ${csvSupport} | ${eligibility} |`
-  }).join('\n')
+      return `| ${dataset.description} | ${rowCount} | ${structure} | ${csvSupport} | ${eligibility} |`
+    })
+    .join('\n')
 
   return `
 #### Dataset Catalog
@@ -218,8 +229,8 @@ function generateEfficiencyRankingReport(
   totalQuestions: number,
   modelCount: number,
 ): string {
-  const toon = allDatasetsFormatResults.find(r => r.format === 'toon')
-  const json = allDatasetsFormatResults.find(r => r.format === 'json-pretty')
+  const toon = allDatasetsFormatResults.find((r) => r.format === 'toon')
+  const json = allDatasetsFormatResults.find((r) => r.format === 'json-pretty')
 
   // Build efficiency ranking (accuracy per 1k tokens) – input is already CSV-free.
   const efficiencyRanking = allDatasetsFormatResults
@@ -236,9 +247,10 @@ function generateEfficiencyRankingReport(
     })
     .sort((a, b) => b.efficiency - a.efficiency)
 
-  const efficiencyChart = EFFICIENCY_CHART_STYLE === 'vertical'
-    ? generateVerticalEfficiencyChart(efficiencyRanking)
-    : generateHorizontalEfficiencyChart(efficiencyRanking)
+  const efficiencyChart =
+    EFFICIENCY_CHART_STYLE === 'vertical'
+      ? generateVerticalEfficiencyChart(efficiencyRanking)
+      : generateHorizontalEfficiencyChart(efficiencyRanking)
 
   let summary = ''
   if (toon && json) {
@@ -278,15 +290,15 @@ function generateDetailedAccuracyReport(
   tokenCounts: Record<string, number>,
   flatQuestionCount: number,
 ): string {
-  const modelIds = MODELS.map(m => m.id)
-  const modelNames = modelIds.filter(id => results.some(r => r.model === id))
+  const modelIds = MODELS.map((m) => m.id)
+  const modelNames = modelIds.filter((id) => results.some((r) => r.model === id))
 
   const modelBreakdown = generateModelBreakdown(formatResults, results, modelNames)
 
   const datasetBreakdown = generateDatasetBreakdown(formatResults, results, questions, tokenCounts)
 
   const questionTypeBreakdown = generateQuestionTypeBreakdown(formatResults, results, questions)
-  const totalQuestions = [...new Set(results.map(r => r.questionId))].length
+  const totalQuestions = [...new Set(results.map((r) => r.questionId))].length
 
   const formatCount = formatResults.length
   const totalEvaluations = totalQuestions * formatCount * modelNames.length
@@ -316,8 +328,8 @@ ${datasetBreakdown}
 
 #### Run Configuration
 
-- **Models tested**: ${modelNames.map(m => `\`${m}\``).join(', ')}
-- **Formats compared**: ${formatResults.map(f => getFormat(f.format).displayName).join(', ')}
+- **Models tested**: ${modelNames.map((m) => `\`${m}\``).join(', ')}
+- **Formats compared**: ${formatResults.map((f) => getFormat(f.format).displayName).join(', ')}
 - **Token counting**: Using \`gpt-tokenizer\` with \`o200k_base\` encoding (GPT-5 tokenizer). Other providers tokenize differently, so absolute counts are tokenizer-specific; relative differences between formats hold directionally.
 - **Reasoning**: Disabled via the AI SDK's universal \`reasoning: 'none'\` (Gemini 3 floors at minimal thinking, \`grok-4.5\` at \`low\`)
 - **Temperature**: Not set (models use their defaults)
@@ -334,41 +346,49 @@ function generateModelBreakdown(
   modelNames: string[],
 ): string {
   const maxDisplayNameWidth = Math.max(
-    ...Object.values(FORMATS).map(format => format.displayName.length),
+    ...Object.values(FORMATS).map((format) => format.displayName.length),
   )
   const progressBarWidth = 20
 
-  return modelNames.map((modelName, i) => {
-    const modelResults = formatResults.map((fr) => {
-      const modelFormatResults = results.filter(r => r.model === modelName && r.format === fr.format)
-      const correctCount = modelFormatResults.filter(r => r.isCorrect).length
-      const totalCount = modelFormatResults.length
-      const accuracy = totalCount > 0 ? correctCount / totalCount : 0
-      const confidenceInterval = wilsonInterval(correctCount, totalCount)
+  return modelNames
+    .map((modelName, i) => {
+      const modelResults = formatResults
+        .map((fr) => {
+          const modelFormatResults = results.filter(
+            (r) => r.model === modelName && r.format === fr.format,
+          )
+          const correctCount = modelFormatResults.filter((r) => r.isCorrect).length
+          const totalCount = modelFormatResults.length
+          const accuracy = totalCount > 0 ? correctCount / totalCount : 0
+          const confidenceInterval = wilsonInterval(correctCount, totalCount)
 
-      return {
-        format: fr.format,
-        accuracy,
-        correctCount,
-        totalCount,
-        halfWidth: confidenceInterval.halfWidth,
-      }
-    }).sort((a, b) => b.accuracy - a.accuracy)
+          return {
+            format: fr.format,
+            accuracy,
+            correctCount,
+            totalCount,
+            halfWidth: confidenceInterval.halfWidth,
+          }
+        })
+        .sort((a, b) => b.accuracy - a.accuracy)
 
-    const formatLines = modelResults.map((result) => {
-      const bar = createProgressBar(result.accuracy, 1, progressBarWidth)
-      const accuracyString = `${(result.accuracy * 100).toFixed(1)}%`.padStart(6)
-      const marginString = `±${(result.halfWidth * 100).toFixed(1)}`
-      const countString = `(${result.correctCount}/${result.totalCount})`
-      const prefix = result.format === 'toon' ? '→ ' : '  '
-      const displayName = getFormat(result.format).displayName
+      const formatLines = modelResults
+        .map((result) => {
+          const bar = createProgressBar(result.accuracy, 1, progressBarWidth)
+          const accuracyString = `${(result.accuracy * 100).toFixed(1)}%`.padStart(6)
+          const marginString = `±${(result.halfWidth * 100).toFixed(1)}`
+          const countString = `(${result.correctCount}/${result.totalCount})`
+          const prefix = result.format === 'toon' ? '→ ' : '  '
+          const displayName = getFormat(result.format).displayName
 
-      return `${prefix}${displayName.padEnd(maxDisplayNameWidth)}   ${bar}   ${accuracyString} ${marginString} ${countString}`
-    }).join('\n')
+          return `${prefix}${displayName.padEnd(maxDisplayNameWidth)}   ${bar}   ${accuracyString} ${marginString} ${countString}`
+        })
+        .join('\n')
 
-    // Add a blank line before the model name, except for the first model.
-    return `${i > 0 ? '\n' : ''}${modelName}\n${formatLines}`
-  }).join('\n')
+      // Add a blank line before the model name, except for the first model.
+      return `${i > 0 ? '\n' : ''}${modelName}\n${formatLines}`
+    })
+    .join('\n')
 }
 
 function generateDatasetBreakdown(
@@ -378,47 +398,58 @@ function generateDatasetBreakdown(
   tokenCounts: Record<string, number>,
 ): string {
   // Build a question id to dataset mapping for O(1) lookups.
-  const questionDatasetMap = new Map(questions.map(q => [q.id, q.dataset]))
+  const questionDatasetMap = new Map(questions.map((q) => [q.id, q.dataset]))
 
   return ACCURACY_DATASETS.map((dataset) => {
-    const datasetResults = formatResults.map((fr) => {
-      const datasetFormatResults = results.filter(r => questionDatasetMap.get(r.questionId) === dataset.name)
-      if (datasetFormatResults.length === 0)
-        return undefined
+    const datasetResults = formatResults
+      .map((fr) => {
+        const datasetFormatResults = results.filter(
+          (r) => questionDatasetMap.get(r.questionId) === dataset.name,
+        )
+        if (datasetFormatResults.length === 0) return undefined
 
-      const formatDatasetResults = datasetFormatResults.filter(r => r.format === fr.format)
-      if (formatDatasetResults.length === 0)
-        return undefined
+        const formatDatasetResults = datasetFormatResults.filter((r) => r.format === fr.format)
+        if (formatDatasetResults.length === 0) return undefined
 
-      const correctCount = formatDatasetResults.filter(r => r.isCorrect).length
-      const totalCount = formatDatasetResults.length
-      const accuracy = totalCount > 0 ? correctCount / totalCount : 0
+        const correctCount = formatDatasetResults.filter((r) => r.isCorrect).length
+        const totalCount = formatDatasetResults.length
+        const accuracy = totalCount > 0 ? correctCount / totalCount : 0
 
-      const tokenKey = `${fr.format}-${dataset.name}`
-      const tokens = tokenCounts[tokenKey] || fr.totalTokens
+        const tokenKey = `${fr.format}-${dataset.name}`
+        const tokens = tokenCounts[tokenKey] || fr.totalTokens
 
-      return {
-        format: fr.format,
-        accuracy,
-        tokens,
-        correctCount,
-        totalCount,
-      }
-    }).filter(Boolean) as { format: string, accuracy: number, tokens: number, correctCount: number, totalCount: number }[]
+        return {
+          format: fr.format,
+          accuracy,
+          tokens,
+          correctCount,
+          totalCount,
+        }
+      })
+      .filter(Boolean) as {
+      format: string
+      accuracy: number
+      tokens: number
+      correctCount: number
+      totalCount: number
+    }[]
 
-    if (datasetResults.length === 0)
-      return ''
+    if (datasetResults.length === 0) return ''
 
     datasetResults.sort((a, b) => {
-      const effA = (a.accuracy ** 2) / (a.tokens / 1000)
-      const effB = (b.accuracy ** 2) / (b.tokens / 1000)
+      const effA = a.accuracy ** 2 / (a.tokens / 1000)
+      const effB = b.accuracy ** 2 / (b.tokens / 1000)
 
       return effB - effA
     })
 
-    const tableRows = datasetResults.slice(0, 6).map(result =>
-      `| \`${result.format}\` | ${(result.accuracy * 100).toFixed(1)}% | ${result.tokens.toLocaleString('en-US')} | ${result.correctCount}/${result.totalCount} |`,
-    ).join('\n')
+    const tableRows = datasetResults
+      .slice(0, 6)
+      .map(
+        (result) =>
+          `| \`${result.format}\` | ${(result.accuracy * 100).toFixed(1)}% | ${result.tokens.toLocaleString('en-US')} | ${result.correctCount}/${result.totalCount} |`,
+      )
+      .join('\n')
 
     return `
 ##### ${dataset.description}
@@ -427,7 +458,10 @@ function generateDatasetBreakdown(
 | ------ | -------- | ------ | ------------- |
 ${tableRows}
 `.trimStart()
-  }).filter(Boolean).join('\n').trim()
+  })
+    .filter(Boolean)
+    .join('\n')
+    .trim()
 }
 
 function generateQuestionTypeBreakdown(
@@ -435,23 +469,21 @@ function generateQuestionTypeBreakdown(
   results: EvaluationResult[],
   questions: Question[],
 ): string {
-  const formatNames = formatResults.map(fr => getFormat(fr.format).displayName)
+  const formatNames = formatResults.map((fr) => getFormat(fr.format).displayName)
   const header = `| Question Type | ${formatNames.join(' | ')} |`
   const separator = `| ------------- | ${formatNames.map(() => '----').join(' | ')} |`
 
   const rows = QUESTION_TYPES.map((type) => {
-    const questionIds = questions.filter(q => q.type === type).map(q => q.id)
-    const typeResults = results.filter(r => questionIds.includes(r.questionId))
+    const questionIds = questions.filter((q) => q.type === type).map((q) => q.id)
+    const typeResults = results.filter((r) => questionIds.includes(r.questionId))
 
-    if (typeResults.length === 0)
-      return undefined
+    if (typeResults.length === 0) return undefined
 
     const accuracies = formatResults.map((fr) => {
-      const formatTypeResults = typeResults.filter(r => r.format === fr.format)
-      if (formatTypeResults.length === 0)
-        return 'N/A'
+      const formatTypeResults = typeResults.filter((r) => r.format === fr.format)
+      if (formatTypeResults.length === 0) return 'N/A'
 
-      const correctCount = formatTypeResults.filter(r => r.isCorrect).length
+      const correctCount = formatTypeResults.filter((r) => r.isCorrect).length
       const totalCount = formatTypeResults.length
       const accuracy = totalCount > 0 ? correctCount / totalCount : 0
 
@@ -468,15 +500,15 @@ ${rows.join('\n')}
 `.trim()
 }
 
-function generateHorizontalEfficiencyChart(
-  ranking: EfficiencyRanking[],
-): string {
+function generateHorizontalEfficiencyChart(ranking: EfficiencyRanking[]): string {
   const barWidth = 20
-  const maxEfficiency = Math.max(...ranking.map(r => r.efficiency))
-  const maxFormatWidth = Math.max(...ranking.map((r) => {
-    const displayName = getFormat(r.format).displayName
-    return displayName.length
-  }))
+  const maxEfficiency = Math.max(...ranking.map((r) => r.efficiency))
+  const maxFormatWidth = Math.max(
+    ...ranking.map((r) => {
+      const displayName = getFormat(r.format).displayName
+      return displayName.length
+    }),
+  )
 
   return ranking
     .map((r) => {
@@ -486,7 +518,8 @@ function generateHorizontalEfficiencyChart(
       const formatName = displayName.padEnd(maxFormatWidth)
       const efficiency = r.efficiency.toFixed(1).padStart(4)
       const accuracy = `${(r.accuracy * 100).toFixed(1)}%`.padStart(5)
-      const margin = `±${(wilsonInterval(r.correctCount, r.totalCount).halfWidth * 100).toFixed(1)}`.padStart(5)
+      const margin =
+        `±${(wilsonInterval(r.correctCount, r.totalCount).halfWidth * 100).toFixed(1)}`.padStart(5)
       const tokens = r.tokens.toLocaleString('en-US').padStart(5)
 
       return `${formatName}   ${bar}   ${efficiency} acc%/1K tok  │  ${accuracy} ${margin} acc  │  ${tokens} tokens`
@@ -494,31 +527,27 @@ function generateHorizontalEfficiencyChart(
     .join('\n')
 }
 
-function generateVerticalEfficiencyChart(
-  ranking: EfficiencyRanking[],
-): string {
-  const maxEfficiency = Math.max(...ranking.map(r => r.efficiency))
+function generateVerticalEfficiencyChart(ranking: EfficiencyRanking[]): string {
+  const maxEfficiency = Math.max(...ranking.map((r) => r.efficiency))
   const chartHeight = 8
 
   const rows: string[] = []
 
   for (let i = chartHeight; i >= 0; i--) {
     const threshold = (i / chartHeight) * maxEfficiency
-    const yLabel = i === chartHeight || i === Math.floor(chartHeight / 2) || i === 0
-      ? Math.round(threshold).toString().padStart(4)
-      : '    '
+    const yLabel =
+      i === chartHeight || i === Math.floor(chartHeight / 2) || i === 0
+        ? Math.round(threshold).toString().padStart(4)
+        : '    '
 
     const bars = ranking
       .map((r) => {
         const barHeight = (r.efficiency / maxEfficiency) * chartHeight
         let char = ' '
         if (barHeight >= i) {
-          if (ranking.indexOf(r) === 0)
-            char = '▓' // Top format
-          else if (ranking.indexOf(r) <= 2)
-            char = '▒' // Top 3
-          else
-            char = '░' // Rest
+          if (ranking.indexOf(r) === 0) char = '▓' // Top format
+          else if (ranking.indexOf(r) <= 2) char = '▒' // Top 3
+          else char = '░' // Rest
         }
 
         return char
@@ -546,8 +575,7 @@ function generateVerticalEfficiencyChart(
       return (parts[1] || '').padEnd(5).substring(0, 5)
     })
     .join('')
-  if (formatRow2.trim())
-    rows.push(`      ${formatRow2}`)
+  if (formatRow2.trim()) rows.push(`      ${formatRow2}`)
 
   return rows.join('\n')
 }

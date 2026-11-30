@@ -103,10 +103,8 @@ describe('toonDecodeError line context', () => {
 function captureDecodeError(input: string): ToonDecodeError {
   try {
     decode(input)
-  }
-  catch (error) {
-    if (error instanceof ToonDecodeError)
-      return error
+  } catch (error) {
+    if (error instanceof ToonDecodeError) return error
     throw error
   }
   throw new Error('Expected decode to throw ToonDecodeError, but it returned normally')

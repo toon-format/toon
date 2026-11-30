@@ -179,7 +179,9 @@ export function generateStructureQuestions(
   questions.push(
     new QuestionBuilder()
       .id(getId())
-      .prompt('What are the field names for customer objects within orders (comma-separated, in order)?')
+      .prompt(
+        'What are the field names for customer objects within orders (comma-separated, in order)?',
+      )
       .groundTruth(customerFields)
       .type('structure-awareness')
       .dataset('nested')
@@ -270,7 +272,8 @@ export function generateStructureQuestions(
   )
 
   // #region Field list: Repository fields
-  const repoFields = 'id,name,repo,description,stars,watchers,forks,defaultBranch,createdAt,updatedAt,pushedAt'
+  const repoFields =
+    'id,name,repo,description,stars,watchers,forks,defaultBranch,createdAt,updatedAt,pushedAt'
   questions.push(
     new QuestionBuilder()
       .id(getId())
@@ -341,7 +344,9 @@ export function generateStructureQuestions(
   questions.push(
     new QuestionBuilder()
       .id(getId())
-      .prompt('List the field names for log entries (comma-separated, any order, including optional fields).')
+      .prompt(
+        'List the field names for log entries (comma-separated, any order, including optional fields).',
+      )
       .groundTruth(logFields)
       .type('structure-awareness')
       .dataset('event-logs')

@@ -3,48 +3,57 @@ import type { Question } from '../types.ts'
 import { QUESTION_LIMITS } from '../constants.ts'
 import { QuestionBuilder, rotateQuestions, SAMPLE_STRIDES } from './utils.ts'
 
-export function generateKeyedQuestions(flags: Record<string, FeatureFlag>, getId: () => string): Question[] {
+export function generateKeyedQuestions(
+  flags: Record<string, FeatureFlag>,
+  getId: () => string,
+): Question[] {
   const questions: Question[] = []
   const entries = Object.entries(flags)
 
-  if (entries.length === 0)
-    return questions
+  if (entries.length === 0) return questions
 
   // #region Field retrieval: look up individual flags by their map key
-  const flagFieldGenerators: Array<(entry: [string, FeatureFlag], getId: () => string) => Question> = [
-    ([key, flag], getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`What is the rollout percentage of flag \`${key}\`?`)
-      .groundTruth(String(flag.rollout))
-      .type('field-retrieval')
-      .dataset('keyed')
-      .answerType('integer')
-      .build(),
-    ([key, flag], getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`Who owns flag \`${key}\`?`)
-      .groundTruth(flag.owner)
-      .type('field-retrieval')
-      .dataset('keyed')
-      .answerType('string')
-      .build(),
-    ([key, flag], getId) => new QuestionBuilder()
-      .id(getId())
-      .prompt(`Is flag \`${key}\` enabled?`)
-      .groundTruth(flag.enabled ? 'yes' : 'no')
-      .type('field-retrieval')
-      .dataset('keyed')
-      .answerType('boolean')
-      .build(),
+  const flagFieldGenerators: Array<
+    (entry: [string, FeatureFlag], getId: () => string) => Question
+  > = [
+    ([key, flag], getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`What is the rollout percentage of flag \`${key}\`?`)
+        .groundTruth(String(flag.rollout))
+        .type('field-retrieval')
+        .dataset('keyed')
+        .answerType('integer')
+        .build(),
+    ([key, flag], getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`Who owns flag \`${key}\`?`)
+        .groundTruth(flag.owner)
+        .type('field-retrieval')
+        .dataset('keyed')
+        .answerType('string')
+        .build(),
+    ([key, flag], getId) =>
+      new QuestionBuilder()
+        .id(getId())
+        .prompt(`Is flag \`${key}\` enabled?`)
+        .groundTruth(flag.enabled ? 'yes' : 'no')
+        .type('field-retrieval')
+        .dataset('keyed')
+        .answerType('boolean')
+        .build(),
   ]
 
-  questions.push(...rotateQuestions(
-    entries,
-    flagFieldGenerators,
-    QUESTION_LIMITS.keyed.fieldRetrieval,
-    SAMPLE_STRIDES.FLAG_FIELD,
-    getId,
-  ))
+  questions.push(
+    ...rotateQuestions(
+      entries,
+      flagFieldGenerators,
+      QUESTION_LIMITS.keyed.fieldRetrieval,
+      SAMPLE_STRIDES.FLAG_FIELD,
+      getId,
+    ),
+  )
   // #endregion
 
   // #region Structure awareness: entry count, field lists, and positional field names

@@ -92,7 +92,9 @@ describe('toon CLI', () => {
         'large-input.json': JSON.stringify(data, undefined, 2),
       })
 
-      const { stderr } = await runCli(['large-input.json', '--output', 'output.toon'], { cwd: directory })
+      const { stderr } = await runCli(['large-input.json', '--output', 'output.toon'], {
+        cwd: directory,
+      })
 
       const expected = encode(data, {
         delimiter: DEFAULT_DELIMITER,
@@ -171,7 +173,9 @@ describe('toon CLI', () => {
         }),
       })
 
-      const { stderr } = await runCli(['large-input.toon', '--decode', '--output', 'output.json'], { cwd: directory })
+      const { stderr } = await runCli(['large-input.toon', '--decode', '--output', 'output.json'], {
+        cwd: directory,
+      })
 
       expect(JSON.parse(await readOutput(directory, 'output.json'))).toEqual(data)
       expect(stderr).toMatch(/Decoded .* → .*/)
@@ -211,7 +215,9 @@ describe('toon CLI', () => {
         'input.toon': encode(data, { indent: 4 }),
       })
 
-      await runCli(['input.toon', '--decode', '--indent', '4', '--output', 'output.json'], { cwd: directory })
+      await runCli(['input.toon', '--decode', '--indent', '4', '--output', 'output.json'], {
+        cwd: directory,
+      })
 
       const output = await readOutput(directory, 'output.json')
 
@@ -237,8 +243,7 @@ describe('toon CLI', () => {
 
         // `JSON.parse` would hide a duplicate key, so compare the raw output.
         expect(stdout).toBe('{\n  "name": "Bob"\n}\n')
-      }
-      finally {
+      } finally {
         restoreStdin()
       }
     })
@@ -299,7 +304,9 @@ describe('toon CLI', () => {
         'input.json': JSON.stringify({ value: 1 }),
       })
 
-      const { stderr, exitCode } = await runCli(['input.json', '--delimiter', ';'], { cwd: directory })
+      const { stderr, exitCode } = await runCli(['input.json', '--delimiter', ';'], {
+        cwd: directory,
+      })
 
       expect(exitCode).toBe(1)
       expect(stderr).toContain('Invalid delimiter')
@@ -310,7 +317,9 @@ describe('toon CLI', () => {
         'input.json': JSON.stringify({ value: 1 }),
       })
 
-      const { stderr, exitCode } = await runCli(['input.json', '--indent', indent], { cwd: directory })
+      const { stderr, exitCode } = await runCli(['input.json', '--indent', indent], {
+        cwd: directory,
+      })
 
       expect(exitCode).toBe(1)
       expect(stderr).toContain('Invalid indent value')

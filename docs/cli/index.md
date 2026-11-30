@@ -61,6 +61,7 @@ toon input.json -o output.toon
 ### Auto-Detection
 
 The CLI automatically detects the operation based on file extension:
+
 - `.json` files → encode (JSON to TOON)
 - `.toon` files → decode (TOON to JSON)
 
@@ -147,16 +148,16 @@ When using the `--stats` flag with encode, the CLI builds the full TOON string o
 
 ## Options
 
-| Option | Description |
-| ------ | ----------- |
-| `-o, --output <file>` | Output file path (prints to stdout if omitted) |
-| `-e, --encode` | Force encode mode (overrides auto-detection) |
-| `-d, --decode` | Force decode mode (overrides auto-detection) |
-| `--delimiter <char>` | Array delimiter: `,` (comma), tab character, `\|` (pipe). Pass tab as `$'\t'` in bash/zsh |
-| `--indent <number>` | Indentation size, an integer of at least 1 (default: `2`) |
-| `--stats` | Show token count estimates and savings (encode only) |
-| `--no-strict` | Decode with the spec's five non-strict recoveries (see [Lenient Decoding](#lenient-decoding)) |
-| `--verbose` | Print the stack trace on failure (default: `false`) |
+| Option                | Description                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `-o, --output <file>` | Output file path (prints to stdout if omitted)                                                |
+| `-e, --encode`        | Force encode mode (overrides auto-detection)                                                  |
+| `-d, --decode`        | Force decode mode (overrides auto-detection)                                                  |
+| `--delimiter <char>`  | Array delimiter: `,` (comma), tab character, `\|` (pipe). Pass tab as `$'\t'` in bash/zsh     |
+| `--indent <number>`   | Indentation size, an integer of at least 1 (default: `2`)                                     |
+| `--stats`             | Show token count estimates and savings (encode only)                                          |
+| `--no-strict`         | Decode with the spec's five non-strict recoveries (see [Lenient Decoding](#lenient-decoding)) |
+| `--verbose`           | Print the stack trace on failure (default: `false`)                                           |
 
 ## Advanced Examples
 

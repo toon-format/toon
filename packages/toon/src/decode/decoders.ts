@@ -1,4 +1,12 @@
-import type { ArrayHeaderInfo, DecodeStreamOptions, Depth, FieldNode, JsonPrimitive, JsonStreamEvent, ParsedLine } from '../types.ts'
+import type {
+  ArrayHeaderInfo,
+  DecodeStreamOptions,
+  Depth,
+  FieldNode,
+  JsonPrimitive,
+  JsonStreamEvent,
+  ParsedLine,
+} from '../types.ts'
 import type { LineEffect, LineReader, LineRule } from './line-reader.ts'
 import type { ArrayHeaderParseResult } from './parser.ts'
 import { COLON, DEFAULT_DELIMITER, LIST_ITEM_MARKER, LIST_ITEM_PREFIX } from '../constants.ts'
@@ -6,10 +14,28 @@ import { findUnquotedChar, trimSpaces } from '../shared/string-utils.ts'
 import { assertValidIndentSize } from '../shared/validation.ts'
 import { ToonDecodeError, withLine } from './errors.ts'
 import { createLineReader, driveAsync, driveSync, peekLine, readLine } from './line-reader.ts'
-import { countLeafFields, isArrayHeaderContent, isKeyValueContent, mapRowValuesToPrimitives, parseArrayHeaderLine, parseDelimitedValues, parseKeyToken, parsePrimitiveToken } from './parser.ts'
-import { assertExpectedCount, isDataRow, validateNoBlankLinesInRange, validateNoExtraListItems, validateNoExtraTabularRows } from './validation.ts'
+import {
+  countLeafFields,
+  isArrayHeaderContent,
+  isKeyValueContent,
+  mapRowValuesToPrimitives,
+  parseArrayHeaderLine,
+  parseDelimitedValues,
+  parseKeyToken,
+  parsePrimitiveToken,
+} from './parser.ts'
+import {
+  assertExpectedCount,
+  isDataRow,
+  validateNoBlankLinesInRange,
+  validateNoExtraListItems,
+  validateNoExtraTabularRows,
+} from './validation.ts'
 
-interface DecoderContext { indentSize: number, strict: boolean }
+interface DecoderContext {
+  indentSize: number
+  strict: boolean
+}
 
 function resolveContext(options?: DecodeStreamOptions): DecoderContext {
   const indentSize = options?.indentSize ?? options?.indent ?? 2
@@ -66,10 +92,19 @@ function* decodeDocument(reader: LineReader, options: DecoderContext): LineRule 
   }
 
   if (isArrayHeaderContent(first.content)) {
-    const headerInfo = withLine(first, () => resolveArrayHeader(parseArrayHeaderLine(first.content, DEFAULT_DELIMITER), options.strict))
+    const headerInfo = withLine(first, () =>
+      resolveArrayHeader(parseArrayHeaderLine(first.content, DEFAULT_DELIMITER), options.strict),
+    )
     if (headerInfo) {
       yield* readLine(reader)
-      yield* decodeArrayFromHeader(headerInfo.header, headerInfo.inlineValues, reader, 0, options, first)
+      yield* decodeArrayFromHeader(
+        headerInfo.header,
+        headerInfo.inlineValues,
+        reader,
+        0,
+        options,
+        first,
+      )
       yield* assertFullyConsumed(reader)
       return
     }
@@ -132,10 +167,10 @@ function overIndentedLineError(line: ParsedLine, expectedDepth: Depth): ToonDeco
 }
 
 function keylessKeyedError(line: ParsedLine): ToonDecodeError {
-  return new ToonDecodeError(
-    'Keyless keyed header is only valid at the document root',
-    { line: line.lineNumber, source: line.raw },
-  )
+  return new ToonDecodeError('Keyless keyed header is only valid at the document root', {
+    line: line.lineNumber,
+    source: line.raw,
+  })
 }
 
 function keylessHeaderError(line: ParsedLine): ToonDecodeError {
@@ -156,21 +191,24 @@ function keylessFieldsHeaderError(line: ParsedLine): ToonDecodeError {
 function* assertFullyConsumed(reader: LineReader): LineRule {
   const line = yield* peekLine(reader)
   if (line) {
-    throw new ToonDecodeError(
-      'Unexpected content after the document root',
-      { line: line.lineNumber, source: line.raw },
-    )
+    throw new ToonDecodeError('Unexpected content after the document root', {
+      line: line.lineNumber,
+      source: line.raw,
+    })
   }
 }
 
-function assertNoDuplicateKey(key: string, line: ParsedLine, seenKeys: Set<string> | undefined): void {
-  if (!seenKeys)
-    return
+function assertNoDuplicateKey(
+  key: string,
+  line: ParsedLine,
+  seenKeys: Set<string> | undefined,
+): void {
+  if (!seenKeys) return
   if (seenKeys.has(key)) {
-    throw new ToonDecodeError(
-      `Duplicate sibling key "${key}"`,
-      { line: line.lineNumber, source: line.raw },
-    )
+    throw new ToonDecodeError(`Duplicate sibling key "${key}"`, {
+      line: line.lineNumber,
+      source: line.raw,
+    })
   }
   seenKeys.add(key)
 }
@@ -188,11 +226,20 @@ function* decodeKeyValue(
 ): LineRule {
   const content = line.content
 
-  const arrayHeader = withLine(line, () => resolveArrayHeader(parseArrayHeaderLine(content, DEFAULT_DELIMITER), options.strict))
+  const arrayHeader = withLine(line, () =>
+    resolveArrayHeader(parseArrayHeaderLine(content, DEFAULT_DELIMITER), options.strict),
+  )
   if (arrayHeader && arrayHeader.header.key !== undefined) {
     assertNoDuplicateKey(arrayHeader.header.key, line, seenKeys)
     yield { type: 'key', key: arrayHeader.header.key }
-    yield* decodeArrayFromHeader(arrayHeader.header, arrayHeader.inlineValues, reader, baseDepth, options, line)
+    yield* decodeArrayFromHeader(
+      arrayHeader.header,
+      arrayHeader.inlineValues,
+      reader,
+      baseDepth,
+      options,
+      line,
+    )
     return
   }
 
@@ -255,7 +302,11 @@ function* decodeObjectFields(
   }
 }
 
-function* scopeContentDepth(reader: LineReader, baseDepth: Depth, strict: boolean): LineEffect<Depth> {
+function* scopeContentDepth(
+  reader: LineReader,
+  baseDepth: Depth,
+  strict: boolean,
+): LineEffect<Depth> {
   const first = yield* peekLine(reader)
   if (!first || first.depth <= baseDepth + 1) {
     return baseDepth + 1
@@ -342,10 +393,10 @@ function* decodeKeyedObject(
     }
 
     if (findUnquotedChar(line.content, COLON) === -1) {
-      throw new ToonDecodeError(
-        'Expected entry row inside keyed tabular object',
-        { line: line.lineNumber, source: line.raw },
-      )
+      throw new ToonDecodeError('Expected entry row inside keyed tabular object', {
+        line: line.lineNumber,
+        source: line.raw,
+      })
     }
 
     yield* readLine(reader)
@@ -360,9 +411,10 @@ function* decodeKeyedObject(
     yield { type: 'key', key }
 
     const cellsContent = trimSpaces(line.content.slice(end))
-    const values = cellsContent === ''
-      ? []
-      : withLine(line, () => parseDelimitedValues(cellsContent, header.delimiter))
+    const values =
+      cellsContent === ''
+        ? []
+        : withLine(line, () => parseDelimitedValues(cellsContent, header.delimiter))
     assertExpectedCount(values.length, leafFieldCount, 'keyed entry cells', line)
 
     const primitives = withLine(line, () => mapRowValuesToPrimitives(values))
@@ -373,7 +425,12 @@ function* decodeKeyedObject(
 
   if (options.strict) {
     assertExpectedCount(entryCount, header.length, 'keyed entries', lastEntryLine)
-    validateNoBlankLinesInRange(startLine, endLine, reader.scanState.blankLines, 'keyed tabular object')
+    validateNoBlankLinesInRange(
+      startLine,
+      endLine,
+      reader.scanState.blankLines,
+      'keyed tabular object',
+    )
   }
 
   yield { type: 'endObject' }
@@ -454,7 +511,8 @@ function* decodeListArray(
       throw overIndentedLineError(line, itemDepth)
     }
 
-    const isListItem = line.content.startsWith(LIST_ITEM_PREFIX) || line.content === LIST_ITEM_MARKER
+    const isListItem =
+      line.content.startsWith(LIST_ITEM_PREFIX) || line.content === LIST_ITEM_MARKER
     if (!isListItem) {
       break
     }
@@ -483,11 +541,7 @@ function* decodeListArray(
   }
 }
 
-function* decodeListItem(
-  reader: LineReader,
-  baseDepth: Depth,
-  options: DecoderContext,
-): LineRule {
+function* decodeListItem(reader: LineReader, baseDepth: Depth, options: DecoderContext): LineRule {
   const line = yield* readLine(reader)
   if (!line) {
     throw new ReferenceError('Expected list item')
@@ -499,16 +553,14 @@ function* decodeListItem(
     yield { type: 'startObject' }
     yield { type: 'endObject' }
     return
-  }
-  else if (line.content.startsWith(LIST_ITEM_PREFIX)) {
+  } else if (line.content.startsWith(LIST_ITEM_PREFIX)) {
     // "-" may be followed by several spaces, so `-   [2]: x` reads like `-   a: 1`.
     afterHyphen = line.content.slice(LIST_ITEM_PREFIX.length).replace(/^ +/, '')
-  }
-  else {
-    throw new ToonDecodeError(
-      `Expected list item to start with "${LIST_ITEM_PREFIX}"`,
-      { line: line.lineNumber, source: line.raw },
-    )
+  } else {
+    throw new ToonDecodeError(`Expected list item to start with "${LIST_ITEM_PREFIX}"`, {
+      line: line.lineNumber,
+      source: line.raw,
+    })
   }
 
   if (!trimSpaces(afterHyphen)) {
@@ -526,18 +578,31 @@ function* decodeListItem(
   const itemLine: ParsedLine = { ...line, content: afterHyphen }
 
   if (isArrayHeaderContent(afterHyphen)) {
-    const arrayHeader = withLine(itemLine, () => resolveArrayHeader(parseArrayHeaderLine(afterHyphen, DEFAULT_DELIMITER), options.strict))
+    const arrayHeader = withLine(itemLine, () =>
+      resolveArrayHeader(parseArrayHeaderLine(afterHyphen, DEFAULT_DELIMITER), options.strict),
+    )
     if (arrayHeader) {
       // There is no keyless keyed or fields-bearing list-item form.
       if (arrayHeader.header.keyed || arrayHeader.header.fields !== undefined) {
-        throw arrayHeader.header.keyed ? keylessKeyedError(itemLine) : keylessFieldsHeaderError(itemLine)
+        throw arrayHeader.header.keyed
+          ? keylessKeyedError(itemLine)
+          : keylessFieldsHeaderError(itemLine)
       }
-      yield* decodeArrayFromHeader(arrayHeader.header, arrayHeader.inlineValues, reader, baseDepth, options, itemLine)
+      yield* decodeArrayFromHeader(
+        arrayHeader.header,
+        arrayHeader.inlineValues,
+        reader,
+        baseDepth,
+        options,
+        itemLine,
+      )
       return
     }
   }
 
-  const headerInfo = withLine(itemLine, () => resolveArrayHeader(parseArrayHeaderLine(afterHyphen, DEFAULT_DELIMITER), options.strict))
+  const headerInfo = withLine(itemLine, () =>
+    resolveArrayHeader(parseArrayHeaderLine(afterHyphen, DEFAULT_DELIMITER), options.strict),
+  )
   if (headerInfo && headerInfo.header.key !== undefined && headerInfo.header.fields !== undefined) {
     const header = headerInfo.header
     const seenKeys = options.strict ? new Set<string>([header.key!]) : undefined
@@ -545,7 +610,14 @@ function* decodeListItem(
     yield { type: 'key', key: header.key! }
 
     // Use `baseDepth + 1` for the array so rows are at `baseDepth + 2`.
-    yield* decodeArrayFromHeader(header, headerInfo.inlineValues, reader, baseDepth + 1, options, itemLine)
+    yield* decodeArrayFromHeader(
+      header,
+      headerInfo.inlineValues,
+      reader,
+      baseDepth + 1,
+      options,
+      itemLine,
+    )
 
     yield* followSiblingFields(reader, baseDepth + 1, options, seenKeys)
 
@@ -599,7 +671,7 @@ function* followSiblingFields(
 function resolveArrayHeader(
   result: ArrayHeaderParseResult,
   strict: boolean,
-): { header: ArrayHeaderInfo, inlineValues?: string } | undefined {
+): { header: ArrayHeaderInfo; inlineValues?: string } | undefined {
   if (result.kind === 'notHeader') {
     return undefined
   }
@@ -628,8 +700,7 @@ function* yieldObjectFromFields(
       yield { type: 'key', key: node.name }
       if (node.children) {
         yield* walkFieldGroup(node.children)
-      }
-      else {
+      } else {
         yield { type: 'primitive', value: primitives[cellIndex++]! }
       }
     }

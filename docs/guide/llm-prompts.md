@@ -107,8 +107,7 @@ import { decode } from '@toon-format/toon'
 try {
   const data = decode(modelOutput, { strict: true })
   // Success – data is valid
-}
-catch (error) {
+} catch (error) {
   // Model output was malformed (count mismatch, invalid escapes, etc.)
   console.error('Validation failed:', error.message)
 }

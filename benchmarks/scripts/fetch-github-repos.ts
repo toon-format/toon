@@ -23,8 +23,7 @@ try {
   await saveRepos(repos)
 
   prompts.log.success('Done!')
-}
-catch (error) {
+} catch (error) {
   prompts.log.error(String(error))
   process.exit(1)
 }
@@ -43,7 +42,7 @@ async function searchTop100Repos(): Promise<string[]> {
         per_page: 100,
       },
       headers: {
-        'Accept': 'application/vnd.github+json',
+        Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
       },
     },
@@ -51,7 +50,7 @@ async function searchTop100Repos(): Promise<string[]> {
 
   s.stop('Fetched top 100 repositories')
 
-  return response.items.map(item => item.full_name)
+  return response.items.map((item) => item.full_name)
 }
 
 async function fetchRepoDetails(repoList: string[]): Promise<Record<string, any>[]> {

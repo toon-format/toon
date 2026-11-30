@@ -1,30 +1,48 @@
-import type { Depth, FieldNode, JsonArray, JsonObject, JsonValue, ResolvedEncodeOptions } from '../types.ts'
+import type {
+  Depth,
+  FieldNode,
+  JsonArray,
+  JsonObject,
+  JsonValue,
+  ResolvedEncodeOptions,
+} from '../types.ts'
 import type { EncodablePrimitive } from './raw-string.ts'
 import { BYTE_ORDER_MARK, DOUBLE_QUOTE, LIST_ITEM_MARKER, LIST_ITEM_PREFIX } from '../constants.ts'
 import { escapeString } from '../shared/string-utils.ts'
-import { isArrayOfArrays, isArrayOfObjects, isArrayOfPrimitives, isEmptyObject, isEncodablePrimitive, isJsonArray, isJsonObject } from './normalize.ts'
+import {
+  isArrayOfArrays,
+  isArrayOfObjects,
+  isArrayOfPrimitives,
+  isEmptyObject,
+  isEncodablePrimitive,
+  isJsonArray,
+  isJsonObject,
+} from './normalize.ts'
 import { encodeAndJoinPrimitives, encodeKey, encodePrimitive, formatHeader } from './primitives.ts'
 import { collectRowLeaves, extractKeyedTabularFields, extractTabularFields } from './tabular.ts'
 
 // #region Encode normalized JsonValue
 
-export function* encodeJsonValue(value: JsonValue, options: ResolvedEncodeOptions, depth: Depth): Generator<string> {
+export function* encodeJsonValue(
+  value: JsonValue,
+  options: ResolvedEncodeOptions,
+  depth: Depth,
+): Generator<string> {
   if (isEncodablePrimitive(value)) {
     // Unquoted, a leading U+FEFF would be read as the document's byte-order mark and stripped on decode.
-    const encodedPrimitive = typeof value === 'string' && value.startsWith(BYTE_ORDER_MARK)
-      ? `${DOUBLE_QUOTE}${escapeString(value)}${DOUBLE_QUOTE}`
-      : encodePrimitive(value, options.delimiter)
+    const encodedPrimitive =
+      typeof value === 'string' && value.startsWith(BYTE_ORDER_MARK)
+        ? `${DOUBLE_QUOTE}${escapeString(value)}${DOUBLE_QUOTE}`
+        : encodePrimitive(value, options.delimiter)
 
-    if (encodedPrimitive !== '')
-      yield encodedPrimitive
+    if (encodedPrimitive !== '') yield encodedPrimitive
 
     return
   }
 
   if (isJsonArray(value)) {
     yield* encodeArrayLines(undefined, value, depth, options)
-  }
-  else if (isJsonObject(value)) {
+  } else if (isJsonObject(value)) {
     const keyedFields = extractKeyedTabularFields(value)
     if (keyedFields) {
       yield* encodeKeyedObjectLines(undefined, value, keyedFields, depth, options)
@@ -58,12 +76,14 @@ function* encodeKeyValuePairLines(
   const encodedKey = encodeKey(key)
 
   if (isEncodablePrimitive(value)) {
-    yield indentedLine(depth, `${encodedKey}: ${encodePrimitive(value, options.delimiter)}`, options.indentSize)
-  }
-  else if (isJsonArray(value)) {
+    yield indentedLine(
+      depth,
+      `${encodedKey}: ${encodePrimitive(value, options.delimiter)}`,
+      options.indentSize,
+    )
+  } else if (isJsonArray(value)) {
     yield* encodeArrayLines(key, value, depth, options)
-  }
-  else if (isJsonObject(value)) {
+  } else if (isJsonObject(value)) {
     const keyedFields = extractKeyedTabularFields(value)
     if (keyedFields) {
       yield* encodeKeyedObjectLines(key, value, keyedFields, depth, options)
@@ -89,7 +109,12 @@ function* encodeKeyedObjectLines(
   options: ResolvedEncodeOptions,
 ): Generator<string> {
   const entries = Object.entries(value)
-  const header = formatHeader(entries.length, { key, fields, delimiter: options.delimiter, keyed: true })
+  const header = formatHeader(entries.length, {
+    key,
+    fields,
+    delimiter: options.delimiter,
+    keyed: true,
+  })
   yield indentedLine(depth, header, options.indentSize)
   yield* encodeKeyedEntryRowsLines(entries, fields, depth + 1, options)
 }
@@ -102,7 +127,11 @@ function* encodeKeyedEntryRowsLines(
 ): Generator<string> {
   for (const [entryKey, entryValue] of entries) {
     const leaves = collectRowLeaves(entryValue as JsonObject, fields)
-    yield indentedLine(depth, `${encodeKey(entryKey)}: ${encodeAndJoinPrimitives(leaves, options.delimiter)}`, options.indentSize)
+    yield indentedLine(
+      depth,
+      `${encodeKey(entryKey)}: ${encodeAndJoinPrimitives(leaves, options.delimiter)}`,
+      options.indentSize,
+    )
   }
 }
 
@@ -129,7 +158,7 @@ function* encodeArrayLines(
   }
 
   if (isArrayOfArrays(value)) {
-    const allPrimitiveArrays = value.every(arr => isArrayOfPrimitives(arr))
+    const allPrimitiveArrays = value.every((arr) => isArrayOfPrimitives(arr))
     if (allPrimitiveArrays) {
       yield* encodeArrayOfArraysAsListItemsLines(key, value, depth, options)
       return
@@ -140,8 +169,7 @@ function* encodeArrayLines(
     const fields = extractTabularFields(value)
     if (fields) {
       yield* encodeArrayOfObjectsAsTabularLines(key, value, fields, depth, options)
-    }
-    else {
+    } else {
       yield* encodeMixedArrayAsListItemsLines(key, value, depth, options)
     }
     return
@@ -171,12 +199,15 @@ function* encodeArrayOfArraysAsListItemsLines(
   }
 }
 
-function encodeInlineArrayLine(values: readonly EncodablePrimitive[], delimiter: string, prefix?: string): string {
+function encodeInlineArrayLine(
+  values: readonly EncodablePrimitive[],
+  delimiter: string,
+  prefix?: string,
+): string {
   const header = formatHeader(values.length, { key: prefix, delimiter })
   const joinedValue = encodeAndJoinPrimitives(values, delimiter)
 
-  if (values.length === 0)
-    return header
+  if (values.length === 0) return header
 
   return `${header} ${joinedValue}`
 }
@@ -206,7 +237,11 @@ function* writeTabularRowsLines(
 ): Generator<string> {
   for (const row of rows) {
     const leaves = collectRowLeaves(row, fields)
-    yield indentedLine(depth, encodeAndJoinPrimitives(leaves, options.delimiter), options.indentSize)
+    yield indentedLine(
+      depth,
+      encodeAndJoinPrimitives(leaves, options.delimiter),
+      options.indentSize,
+    )
   }
 }
 
@@ -245,7 +280,11 @@ function* encodeObjectAsListItemLines(
   if (isJsonArray(firstValue) && isArrayOfObjects(firstValue)) {
     const fields = extractTabularFields(firstValue)
     if (fields) {
-      const header = formatHeader(firstValue.length, { key: firstKey, fields, delimiter: options.delimiter })
+      const header = formatHeader(firstValue.length, {
+        key: firstKey,
+        fields,
+        delimiter: options.delimiter,
+      })
       yield indentedListItem(depth, header, options.indentSize)
       yield* writeTabularRowsLines(firstValue, fields, depth + 2, options)
 
@@ -261,7 +300,12 @@ function* encodeObjectAsListItemLines(
     const keyedFields = extractKeyedTabularFields(firstValue)
     if (keyedFields) {
       const keyedEntries = Object.entries(firstValue)
-      const header = formatHeader(keyedEntries.length, { key: firstKey, fields: keyedFields, delimiter: options.delimiter, keyed: true })
+      const header = formatHeader(keyedEntries.length, {
+        key: firstKey,
+        fields: keyedFields,
+        delimiter: options.delimiter,
+        keyed: true,
+      })
       yield indentedListItem(depth, header, options.indentSize)
       yield* encodeKeyedEntryRowsLines(keyedEntries, keyedFields, depth + 2, options)
 
@@ -278,16 +322,13 @@ function* encodeObjectAsListItemLines(
   if (isEncodablePrimitive(firstValue)) {
     const encodedValue = encodePrimitive(firstValue, options.delimiter)
     yield indentedListItem(depth, `${encodedKey}: ${encodedValue}`, options.indentSize)
-  }
-  else if (isJsonArray(firstValue)) {
+  } else if (isJsonArray(firstValue)) {
     if (firstValue.length === 0) {
       yield indentedListItem(depth, `${encodedKey}: []`, options.indentSize)
-    }
-    else if (isArrayOfPrimitives(firstValue)) {
+    } else if (isArrayOfPrimitives(firstValue)) {
       const arrayLine = encodeInlineArrayLine(firstValue, options.delimiter)
       yield indentedListItem(depth, `${encodedKey}${arrayLine}`, options.indentSize)
-    }
-    else {
+    } else {
       const header = formatHeader(firstValue.length, { delimiter: options.delimiter })
       yield indentedListItem(depth, `${encodedKey}${header}`, options.indentSize)
 
@@ -295,8 +336,7 @@ function* encodeObjectAsListItemLines(
         yield* encodeListItemValueLines(item, depth + 2, options)
       }
     }
-  }
-  else if (isJsonObject(firstValue)) {
+  } else if (isJsonObject(firstValue)) {
     yield indentedListItem(depth, `${encodedKey}:`, options.indentSize)
     if (!isEmptyObject(firstValue)) {
       yield* encodeObjectLines(firstValue, depth + 2, options)
@@ -320,21 +360,18 @@ function* encodeListItemValueLines(
 ): Generator<string> {
   if (isEncodablePrimitive(value)) {
     yield indentedListItem(depth, encodePrimitive(value, options.delimiter), options.indentSize)
-  }
-  else if (isJsonArray(value)) {
+  } else if (isJsonArray(value)) {
     if (isArrayOfPrimitives(value)) {
       const arrayLine = encodeInlineArrayLine(value, options.delimiter)
       yield indentedListItem(depth, arrayLine, options.indentSize)
-    }
-    else {
+    } else {
       const header = formatHeader(value.length, { delimiter: options.delimiter })
       yield indentedListItem(depth, header, options.indentSize)
       for (const item of value) {
         yield* encodeListItemValueLines(item, depth + 1, options)
       }
     }
-  }
-  else if (isJsonObject(value)) {
+  } else if (isJsonObject(value)) {
     yield* encodeObjectAsListItemLines(value, depth, options)
   }
 }

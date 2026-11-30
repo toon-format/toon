@@ -16,8 +16,7 @@ describe('encode security hardening', () => {
       expect(decoded[prototypeKey][marker]).toBe(true)
       expect(decoded.b).toBe(2)
       expect(({} as Record<string, unknown>)[marker]).toBeUndefined()
-    }
-    finally {
+    } finally {
       delete (Object.prototype as Record<string, unknown>)[marker]
     }
   })
@@ -25,7 +24,7 @@ describe('encode security hardening', () => {
   it('preserves nested own __proto__ properties introduced by a replacer', () => {
     const marker = '__toonNestedReplacerPolluted'
     const replacement = JSON.parse(`{"__proto__":{"${marker}":true},"safe":1}`)
-    const replacer: EncodeReplacer = (key, value) => key === 'payload' ? replacement : value
+    const replacer: EncodeReplacer = (key, value) => (key === 'payload' ? replacement : value)
 
     try {
       const decoded = decode(encode({ payload: null }, { replacer })) as Record<string, any>
@@ -34,8 +33,7 @@ describe('encode security hardening', () => {
       expect(decoded.payload[prototypeKey][marker]).toBe(true)
       expect(decoded.payload.safe).toBe(1)
       expect(({} as Record<string, unknown>)[marker]).toBeUndefined()
-    }
-    finally {
+    } finally {
       delete (Object.prototype as Record<string, unknown>)[marker]
     }
   })
@@ -54,8 +52,7 @@ describe('encode security hardening', () => {
 
     try {
       expect(decode(encode(input))).toEqual(input)
-    }
-    finally {
+    } finally {
       delete (Object.prototype as Record<string, unknown>)[inheritedKey]
     }
   })

@@ -7,7 +7,9 @@ const NUMERIC_LIKE_PATTERN = /^[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i
 /** Narrows an arbitrary delimiter option, shared by the library and the CLI so both report it alike. */
 export function assertValidDelimiter(delimiter: string): asserts delimiter is Delimiter {
   if (!(Object.values(DELIMITERS) as string[]).includes(delimiter)) {
-    throw new TypeError(`Invalid delimiter ${JSON.stringify(delimiter)}. Valid delimiters are: comma (,), tab (\\t), pipe (|)`)
+    throw new TypeError(
+      `Invalid delimiter ${JSON.stringify(delimiter)}. Valid delimiters are: comma (,), tab (\\t), pipe (|)`,
+    )
   }
 }
 
