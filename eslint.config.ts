@@ -4,6 +4,7 @@ import antfu from '@antfu/eslint-config'
 
 const config: FlatConfigComposer<TypedFlatConfigItem, ConfigNames> = antfu({
   stylistic: false,
+  vue: true,
   rules: {
     // Ignore rules clashing with Oxfmt
     'unicorn/number-literal-case': 'off',
