@@ -70,7 +70,11 @@ export function normalizeValue(value: unknown): JsonValue {
   }
 
   if (value instanceof Map) {
-    return Object.fromEntries(Array.from(value, ([k, v]) => [String(k), normalizeValue(v)]))
+    return Object.fromEntries(Array.from(value, ([k, v]) => {
+      const key = String(k)
+      assertNoLoneSurrogate(key, 'object key')
+      return [key, normalizeValue(v)]
+    }))
   }
 
   if (isPlainObject(value)) {
