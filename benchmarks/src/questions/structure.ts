@@ -272,13 +272,12 @@ export function generateStructureQuestions(
   )
 
   // #region Field list: Repository fields
-  const repoFields =
-    'id,name,repo,description,stars,watchers,forks,defaultBranch,createdAt,updatedAt,pushedAt'
+  const repoFields = Object.keys(repos[0]!)
   questions.push(
     new QuestionBuilder()
       .id(getId())
       .prompt('List the field names for repositories (comma-separated, in order).')
-      .groundTruth(repoFields)
+      .groundTruth(repoFields.join(','))
       .type('structure-awareness')
       .dataset('github')
       .answerType('csv-list-ordered')
@@ -291,7 +290,7 @@ export function generateStructureQuestions(
     new QuestionBuilder()
       .id(getId())
       .prompt('What is the 7th field name for GitHub repositories?')
-      .groundTruth('forks')
+      .groundTruth(repoFields[6]!)
       .type('structure-awareness')
       .dataset('github')
       .answerType('string')
@@ -316,7 +315,7 @@ export function generateStructureQuestions(
     new QuestionBuilder()
       .id(getId())
       .prompt('How many fields does each repository record have?')
-      .groundTruth('11')
+      .groundTruth(String(repoFields.length))
       .type('structure-awareness')
       .dataset('github')
       .answerType('integer')
