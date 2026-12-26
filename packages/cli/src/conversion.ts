@@ -78,6 +78,20 @@ export async function decodeToJson(config: {
   indentSize: NonNullable<DecodeOptions['indentSize']>
   strict: NonNullable<DecodeOptions['strict']>
 }): Promise<void> {
+  // Strict decoding reads lazily. Opening the input for output would truncate it before the first read.
+  if (config.strict && config.input.type === 'file' && config.output) {
+    const input = await fsp.stat(config.input.path, { bigint: true })
+    const output = await fsp
+      .stat(config.output, { bigint: true })
+      .catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return undefined
+        throw error
+      })
+    if (output && input.dev === output.dev && input.ino === output.ino) {
+      throw new CliError('Cannot stream decoded JSON to the input file')
+    }
+  }
+
   const lineSource = readLinesFromSource(config.input)
 
   const decodeStreamOptions: DecodeStreamOptions = {
