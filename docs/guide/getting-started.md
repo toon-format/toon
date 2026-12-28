@@ -28,7 +28,7 @@ forecast[3]{day,temp{min,max},condition,rainChance}:
   Wed,3,11,sunny,5
 ```
 
-The same data as JSON – ~117 tokens against TOON's ~66:
+The same data as JSON – ~182 tokens against TOON's ~71:
 
 <!-- oxfmt-ignore -->
 ```json

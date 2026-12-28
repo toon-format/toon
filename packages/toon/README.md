@@ -48,7 +48,7 @@ forecast[3]{day,temp{min,max},condition,rainChance}:
   Wed,3,11,sunny,5
 ```
 
-The same data as JSON – ~117 tokens against TOON's ~66:
+The same data as JSON – ~182 tokens against TOON's ~71:
 
 <!-- oxfmt-ignore -->
 ```json
@@ -138,8 +138,8 @@ Anything that fits none of these – mixed types, non-uniform objects – falls 
 > It prints the TOON alongside what the conversion saved – on the weather forecast above, that's:
 >
 > ```
-> ℹ Token estimates: ~117 (JSON) → ~66 (TOON)
-> ✔ Saved ~51 tokens (-43.6%)
+> ℹ Token estimates: ~182 (JSON) → ~71 (TOON)
+> ✔ Saved ~111 tokens (-61.0%)
 > ```
 
 ## Key Features
