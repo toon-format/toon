@@ -27,13 +27,19 @@ export const cardData = {
 } as const
 
 export const comparisonData = {
-  example: {
-    location: { city: 'Berlin', country: 'DE', units: 'metric' },
-    alerts: ['frost', 'wind'],
-    forecast: [
-      { day: 'Mon', temp: { min: -2, max: 4 }, condition: 'snow', rainChance: 80 },
-      { day: 'Tue', temp: { min: 1, max: 7 }, condition: 'cloudy', rainChance: 20 },
-      { day: 'Wed', temp: { min: 3, max: 11 }, condition: 'sunny', rainChance: 5 },
-    ],
+  // Formatted like the JSON block in https://johann.schopplich.com/en/projects/toon, so both state the
+  // same token count.
+  json: `{
+  "location": {
+    "city": "Berlin",
+    "country": "DE",
+    "units": "metric"
   },
+  "alerts": ["frost", "wind"],
+  "forecast": [
+    { "day": "Mon", "temp": { "min": -2, "max": 4 }, "condition": "snow", "rainChance": 80 },
+    { "day": "Tue", "temp": { "min": 1, "max": 7 }, "condition": "cloudy", "rainChance": 20 },
+    { "day": "Wed", "temp": { "min": 3, "max": 11 }, "condition": "sunny", "rainChance": 5 }
+  ]
+}`,
 } as const

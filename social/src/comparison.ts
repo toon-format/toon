@@ -8,9 +8,8 @@ const PANE_GAP = 3
 const BAR_COLUMNS = 60
 
 export function comparison(): Motif {
-  // The benchmarks' JSON baseline is indented by two spaces.
-  const json = JSON.stringify(comparisonData.example, undefined, 2)
-  const toon = encode(comparisonData.example)
+  const { json } = comparisonData
+  const toon = encode(JSON.parse(json))
   const jsonTokens = tokenize(json)
   const toonTokens = tokenize(toon)
 
@@ -23,7 +22,13 @@ export function comparison(): Motif {
   const gap = ' '.repeat(PANE_GAP)
   const codeRows = jsonLines
     .slice(0, paneRows)
-    .map((line, index) => line.padEnd(jsonColumns - 1) + scrollbar[index] + gap + toonLines[index])
+    .map(
+      (line, index) =>
+        line.slice(0, jsonColumns - 2).padEnd(jsonColumns - 1) +
+        scrollbar[index] +
+        gap +
+        toonLines[index],
+    )
 
   const barRows = [
     { name: 'JSON', tokens: jsonTokens },
