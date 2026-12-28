@@ -1,5 +1,9 @@
 import { BACKSLASH, CARRIAGE_RETURN, DOUBLE_QUOTE, NEWLINE, SPACE, TAB } from '../constants.ts'
 
+// eslint-disable-next-line no-control-regex
+const NEEDS_ESCAPE_PATTERN = /["\\\u0000-\u001F]/
+const ESCAPE_PATTERN = new RegExp(NEEDS_ESCAPE_PATTERN, 'g')
+
 /**
  * Trims surrounding ASCII spaces (U+0020) from a token.
  *
@@ -29,17 +33,24 @@ export function trimSpaces(value: string): string {
  * Control characters outside `\n`, `\r`, `\t`, `\\`, and `"` are emitted as `\uXXXX`.
  */
 export function escapeString(value: string): string {
-  return value
-    .replace(/\\/g, `${BACKSLASH}${BACKSLASH}`)
-    .replace(/"/g, `${BACKSLASH}${DOUBLE_QUOTE}`)
-    .replace(/\n/g, `${BACKSLASH}n`)
-    .replace(/\r/g, `${BACKSLASH}r`)
-    .replace(/\t/g, `${BACKSLASH}t`)
-    .replace(
-      // eslint-disable-next-line no-control-regex
-      /[\u0000-\u001F]/g,
-      (c) => `${BACKSLASH}u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
-    )
+  return NEEDS_ESCAPE_PATTERN.test(value) ? value.replace(ESCAPE_PATTERN, escapeCharacter) : value
+}
+
+function escapeCharacter(character: string): string {
+  switch (character) {
+    case BACKSLASH:
+      return `${BACKSLASH}${BACKSLASH}`
+    case DOUBLE_QUOTE:
+      return `${BACKSLASH}${DOUBLE_QUOTE}`
+    case NEWLINE:
+      return `${BACKSLASH}n`
+    case CARRIAGE_RETURN:
+      return `${BACKSLASH}r`
+    case TAB:
+      return `${BACKSLASH}t`
+    default:
+      return `${BACKSLASH}u${character.charCodeAt(0).toString(16).padStart(4, '0')}`
+  }
 }
 
 /**

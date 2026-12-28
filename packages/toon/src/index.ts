@@ -12,7 +12,7 @@ import {
   decodeStreamSync as decodeStreamSyncCore,
 } from './decode/decoders.ts'
 import { buildValueFromEvents } from './decode/event-builder.ts'
-import { encodeJsonValue } from './encode/encoders.ts'
+import { encodeJsonValue, encodeJsonValueLines } from './encode/encoders.ts'
 import { normalizeValue } from './encode/normalize.ts'
 import { applyReplacer } from './encode/replacer.ts'
 import { assertValidDelimiter, assertValidIndentSize } from './shared/validation.ts'
@@ -59,7 +59,7 @@ export type {
  * ```
  */
 export function encode(input: unknown, options?: EncodeOptions): string {
-  return Array.from(encodeLines(input, options)).join('\n')
+  return encodeJsonValue(...prepareEncoding(input, options))
 }
 
 /**
@@ -105,14 +105,7 @@ export function decode(input: string, options?: DecodeOptions): JsonValue {
  * ```
  */
 export function encodeLines(input: unknown, options?: EncodeOptions): Iterable<string> {
-  const normalizedValue = normalizeValue(input)
-  const resolvedOptions = resolveOptions(options)
-
-  const maybeReplacedValue = resolvedOptions.replacer
-    ? applyReplacer(normalizedValue, resolvedOptions.replacer)
-    : normalizedValue
-
-  return encodeJsonValue(maybeReplacedValue, resolvedOptions, 0)
+  return encodeJsonValueLines(...prepareEncoding(input, options))
 }
 
 /**
@@ -184,6 +177,20 @@ export function decodeStream(
   options?: DecodeStreamOptions,
 ): AsyncIterable<JsonStreamEvent> {
   return decodeStreamCore(source, options)
+}
+
+function prepareEncoding(
+  input: unknown,
+  options?: EncodeOptions,
+): [JsonValue, ResolvedEncodeOptions] {
+  const normalizedValue = normalizeValue(input)
+  const resolvedOptions = resolveOptions(options)
+
+  const maybeReplacedValue = resolvedOptions.replacer
+    ? applyReplacer(normalizedValue, resolvedOptions.replacer)
+    : normalizedValue
+
+  return [maybeReplacedValue, resolvedOptions]
 }
 
 function resolveOptions(options?: EncodeOptions): ResolvedEncodeOptions {

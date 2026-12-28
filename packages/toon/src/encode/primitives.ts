@@ -1,4 +1,4 @@
-import type { FieldNode } from '../types.ts'
+import type { FieldNode, JsonObject } from '../types.ts'
 import type { EncodablePrimitive } from './raw-string.ts'
 import { COMMA, DEFAULT_DELIMITER, DOUBLE_QUOTE, NULL_LITERAL } from '../constants.ts'
 import { escapeString } from '../shared/string-utils.ts'
@@ -8,23 +8,15 @@ import { isRawString } from './raw-string.ts'
 // #region Primitive encoding
 
 export function encodePrimitive(value: EncodablePrimitive, delimiter?: string): string {
-  if (isRawString(value)) {
-    return value.value
+  if (typeof value === 'string') {
+    return encodeStringLiteral(value, delimiter)
   }
 
   if (value === null) {
     return NULL_LITERAL
   }
 
-  if (typeof value === 'boolean') {
-    return String(value)
-  }
-
-  if (typeof value === 'number') {
-    return String(value)
-  }
-
-  return encodeStringLiteral(value, delimiter)
+  return isRawString(value) ? value.value : String(value)
 }
 
 export function encodeStringLiteral(value: string, delimiter: string = DEFAULT_DELIMITER): string {
@@ -55,7 +47,30 @@ export function encodeAndJoinPrimitives(
   values: readonly EncodablePrimitive[],
   delimiter: string = DEFAULT_DELIMITER,
 ): string {
-  return values.map((v) => encodePrimitive(v, delimiter)).join(delimiter)
+  let joined = ''
+  for (let index = 0; index < values.length; index++) {
+    if (index > 0) joined += delimiter
+    joined += encodePrimitive(values[index]!, delimiter)
+  }
+  return joined
+}
+
+/** Encodes one table row, reading its cells in the field order `extractTabularFields` produced. */
+export function encodeRow(
+  row: JsonObject,
+  fields: readonly FieldNode[],
+  delimiter: string,
+): string {
+  let encodedRow = ''
+  for (let index = 0; index < fields.length; index++) {
+    const field = fields[index]!
+    const value = row[field.name]
+    if (index > 0) encodedRow += delimiter
+    encodedRow += field.children
+      ? encodeRow(value as JsonObject, field.children, delimiter)
+      : encodePrimitive(value as EncodablePrimitive, delimiter)
+  }
+  return encodedRow
 }
 
 // #endregion

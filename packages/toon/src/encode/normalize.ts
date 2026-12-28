@@ -8,22 +8,35 @@ const SURROGATE_PATTERN = /[\uD800-\uDFFF]/
 // #region Normalization (unknown → JsonValue)
 
 export function normalizeValue(value: unknown): JsonValue {
-  if (value === null) {
-    return null
+  switch (typeof value) {
+    case 'string':
+      assertNoLoneSurrogate(value, 'string value')
+      return value
+    case 'boolean':
+      return value
+    case 'number':
+      // Adding zero turns -0 into 0.
+      return Number.isFinite(value) ? value + 0 : null
+    case 'bigint':
+      if (value >= Number.MIN_SAFE_INTEGER && value <= Number.MAX_SAFE_INTEGER) {
+        return Number(value)
+      }
+      return value.toString()
+    case 'object':
+      return value === null ? null : normalizeObject(value)
+    default:
+      return null
   }
+}
 
+function normalizeObject(value: object): JsonValue {
   // `RawString` markers pass through untouched, treated as primitives and never as objects.
   if (isRawString(value)) {
     return value as unknown as JsonValue
   }
 
   // A host `toJSON` hook takes precedence over the default host-type mappings below.
-  if (
-    typeof value === 'object' &&
-    value !== null &&
-    'toJSON' in value &&
-    typeof value.toJSON === 'function'
-  ) {
+  if ('toJSON' in value && typeof value.toJSON === 'function') {
     const next = value.toJSON()
     // Avoid infinite recursion when `toJSON` returns the same object.
     if (next !== value) {
@@ -31,46 +44,14 @@ export function normalizeValue(value: unknown): JsonValue {
     }
   }
 
-  if (typeof value === 'string') {
-    assertNoLoneSurrogate(value, 'string value')
-    return value
-  }
-
-  if (typeof value === 'boolean') {
-    return value
-  }
-
-  if (typeof value === 'number') {
-    if (Object.is(value, -0)) {
-      return 0
-    }
-    if (!Number.isFinite(value)) {
-      return null
-    }
-    return value
-  }
-
-  if (typeof value === 'bigint') {
-    if (value >= Number.MIN_SAFE_INTEGER && value <= Number.MAX_SAFE_INTEGER) {
-      return Number(value)
-    }
-    return value.toString()
-  }
-
-  if (value instanceof Date) {
-    return value.toISOString()
-  }
-
   if (Array.isArray(value)) {
-    return Array.from(value, normalizeValue)
-  }
+    const encodedItems: JsonValue[] = []
 
-  if (value instanceof Set) {
-    return Array.from(value).map(normalizeValue)
-  }
+    for (let index = 0; index < value.length; index++) {
+      encodedItems.push(normalizeValue(value[index]))
+    }
 
-  if (value instanceof Map) {
-    return Object.fromEntries(Array.from(value, ([k, v]) => [String(k), normalizeValue(v)]))
+    return encodedItems
   }
 
   if (isPlainObject(value)) {
@@ -84,6 +65,18 @@ export function normalizeValue(value: unknown): JsonValue {
     }
 
     return encodedValues
+  }
+
+  if (value instanceof Date) {
+    return value.toISOString()
+  }
+
+  if (value instanceof Set) {
+    return Array.from(value).map(normalizeValue)
+  }
+
+  if (value instanceof Map) {
+    return Object.fromEntries(Array.from(value, ([k, v]) => [String(k), normalizeValue(v)]))
   }
 
   return null
@@ -160,10 +153,6 @@ export function isArrayOfPrimitives(
   value: JsonArray | readonly EncodablePrimitive[],
 ): value is readonly EncodablePrimitive[] {
   return value.length === 0 || value.every((item) => isEncodablePrimitive(item))
-}
-
-export function isArrayOfArrays(value: JsonArray): value is readonly JsonArray[] {
-  return value.length === 0 || value.every((item) => isJsonArray(item))
 }
 
 export function isArrayOfObjects(value: JsonArray): value is readonly JsonObject[] {
