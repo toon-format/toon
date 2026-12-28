@@ -1,0 +1,11 @@
+{
+  "name": "@toon/social",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "render": "node scripts/render.ts"
+  },
+  "devDependencies": {
+    "takumi-js": "^2.24.1"
+  }
+}

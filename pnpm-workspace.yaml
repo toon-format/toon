@@ -12,6 +12,7 @@ shellEmulator: true
 packages:
   - docs
   - benchmarks
+  - social
   - packages/*
 
 allowBuilds:

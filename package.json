@@ -10,6 +10,7 @@
     "docs:dev": "pnpm -C docs run dev",
     "docs:build": "pnpm -C docs run build",
     "docs:preview": "pnpm -C docs run preview",
+    "social": "pnpm -C social run render",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "oxfmt",
