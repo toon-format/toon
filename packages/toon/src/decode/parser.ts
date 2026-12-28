@@ -407,42 +407,36 @@ function formatDelimiter(delimiter: Delimiter): string {
 
 /** Parses a delimited string into values, respecting quoted strings and escape sequences. */
 export function parseDelimitedValues(input: string, delimiter: Delimiter): string[] {
+  if (!input) return []
+
+  if (!input.includes(DOUBLE_QUOTE)) {
+    return input.split(delimiter).map(trimSpaces)
+  }
+
   const values: string[] = []
-  let valueBuffer = ''
+  let valueStart = 0
   let inQuotes = false
   let i = 0
 
   while (i < input.length) {
     const char = input[i]
 
-    if (char === BACKSLASH && i + 1 < input.length && inQuotes) {
-      valueBuffer += char + input[i + 1]
+    if (char === BACKSLASH && inQuotes) {
       i += 2
       continue
     }
 
     if (char === DOUBLE_QUOTE) {
       inQuotes = !inQuotes
-      valueBuffer += char
-      i++
-      continue
+    } else if (char === delimiter && !inQuotes) {
+      values.push(trimSpaces(input.slice(valueStart, i)))
+      valueStart = i + 1
     }
 
-    if (char === delimiter && !inQuotes) {
-      values.push(trimSpaces(valueBuffer))
-      valueBuffer = ''
-      i++
-      continue
-    }
-
-    valueBuffer += char
     i++
   }
 
-  if (valueBuffer || values.length > 0) {
-    values.push(trimSpaces(valueBuffer))
-  }
-
+  values.push(trimSpaces(input.slice(valueStart)))
   return values
 }
 

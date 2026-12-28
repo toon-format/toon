@@ -8,16 +8,18 @@ import { createScanState, parseLineIncremental } from './scanner.ts'
 // both sync and async sources.
 export const FETCH_LINE: unique symbol = Symbol('fetch-line')
 
-export type LineRule = Generator<JsonStreamEvent | typeof FETCH_LINE, void, string | undefined>
-
 export type LineEffect<TReturn> = Generator<typeof FETCH_LINE, TReturn, string | undefined>
+
+export type LineRule = LineEffect<void>
 
 // #endregion
 
 // #region Line reader
 
 export interface LineReader {
-  buffer: ParsedLine[]
+  nextLine: ParsedLine | undefined
+  /** Events decoded since the last fetch, which the driver hands out before it pulls another line. */
+  pendingEvents: JsonStreamEvent[]
   done: boolean
   lastLine: ParsedLine | undefined
   scanState: StreamingScanState
@@ -27,7 +29,8 @@ export interface LineReader {
 
 export function createLineReader(context: { indentSize: number; strict: boolean }): LineReader {
   return {
-    buffer: [],
+    nextLine: undefined,
+    pendingEvents: [],
     done: false,
     lastLine: undefined,
     scanState: createScanState(),
@@ -38,35 +41,40 @@ export function createLineReader(context: { indentSize: number; strict: boolean 
 
 // At most one line of lookahead, so scanner throws and blank accounting keep
 // their original ordering.
-function* fillBuffer(reader: LineReader): LineEffect<void> {
-  while (reader.buffer.length === 0 && !reader.done) {
+export function* peekLine(reader: LineReader): LineEffect<ParsedLine | undefined> {
+  while (reader.nextLine === undefined && !reader.done) {
     const raw = yield FETCH_LINE
     if (raw === undefined) {
       reader.done = true
-      return
+      break
     }
 
-    const parsedLine = parseLineIncremental(raw, reader.scanState, reader.indentSize, reader.strict)
-    if (parsedLine !== undefined) {
-      reader.buffer.push(parsedLine)
-    }
+    reader.nextLine = parseLineIncremental(raw, reader.scanState, reader.indentSize, reader.strict)
   }
+
+  return reader.nextLine
 }
 
-export function* peekLine(reader: LineReader): LineEffect<ParsedLine | undefined> {
-  yield* fillBuffer(reader)
-  return reader.buffer[0]
-}
-
-export function* readLine(reader: LineReader): LineEffect<ParsedLine | undefined> {
-  yield* fillBuffer(reader)
-  const line = reader.buffer[0]
+/** Consumes the line that the preceding `peekLine` returned. */
+export function readLine(reader: LineReader): ParsedLine | undefined {
+  const line = reader.nextLine
   if (line !== undefined) {
-    reader.buffer.shift()
+    reader.nextLine = undefined
     reader.lastLine = line
   }
 
   return line
+}
+
+// Queued rather than yielded, because a yielded event would resume every enclosing rule on its way out.
+export function emit(reader: LineReader, event: JsonStreamEvent): void {
+  reader.pendingEvents.push(event)
+}
+
+function takePendingEvents(reader: LineReader): JsonStreamEvent[] {
+  const events = reader.pendingEvents
+  reader.pendingEvents = []
+  return events
 }
 
 // #endregion
@@ -75,18 +83,24 @@ export function* readLine(reader: LineReader): LineEffect<ParsedLine | undefined
 
 export function* driveSync(
   rawSource: Iterable<string>,
+  reader: LineReader,
   rule: LineRule,
 ): Generator<JsonStreamEvent> {
   const iterator = rawSource[Symbol.iterator]()
-  let step = rule.next()
+  let fetched: string | undefined
+  let isDone = false
 
-  while (!step.done) {
-    if (step.value === FETCH_LINE) {
+  while (!isDone) {
+    try {
+      isDone = rule.next(fetched).done!
+    } finally {
+      // Events decoded before an error still reach the consumer first.
+      yield* takePendingEvents(reader)
+    }
+
+    if (!isDone) {
       const result = iterator.next()
-      step = rule.next(result.done ? undefined : result.value)
-    } else {
-      yield step.value
-      step = rule.next()
+      fetched = result.done ? undefined : result.value
     }
   }
 }
@@ -95,21 +109,27 @@ export function* driveSync(
 // chunk-by-chunk reader still delivers incrementally.
 export async function* driveAsync(
   rawSource: AsyncIterable<string> | Iterable<string>,
+  reader: LineReader,
   rule: LineRule,
 ): AsyncGenerator<JsonStreamEvent> {
   const iterator: Iterator<string> | AsyncIterator<string> =
     Symbol.asyncIterator in rawSource
       ? rawSource[Symbol.asyncIterator]()
       : rawSource[Symbol.iterator]()
-  let step = rule.next()
+  let fetched: string | undefined
+  let isDone = false
 
-  while (!step.done) {
-    if (step.value === FETCH_LINE) {
+  while (!isDone) {
+    try {
+      isDone = rule.next(fetched).done!
+    } finally {
+      // Events decoded before an error still reach the consumer first.
+      yield* takePendingEvents(reader)
+    }
+
+    if (!isDone) {
       const result = await iterator.next()
-      step = rule.next(result.done ? undefined : result.value)
-    } else {
-      yield step.value
-      step = rule.next()
+      fetched = result.done ? undefined : result.value
     }
   }
 }
