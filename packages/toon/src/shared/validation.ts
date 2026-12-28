@@ -1,8 +1,15 @@
 import type { Delimiter } from '../types.ts'
-import { COMMENT_MARKER, DEFAULT_DELIMITER, DELIMITERS, LIST_ITEM_MARKER } from '../constants.ts'
+import { DEFAULT_DELIMITER, DELIMITERS } from '../constants.ts'
 import { isBooleanOrNullLiteral } from './literal-utils.ts'
 
 const NUMERIC_LIKE_PATTERN = /^[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i
+const UNQUOTED_KEY_PATTERN = /^[A-Z_][\w.]*$/i
+
+// Matches an empty string, a structural or control character anywhere, a list or comment
+// marker at the start, and a space at either end. Only space and tab force quoting there,
+// unlike host `trim()`, which also strips other Unicode whitespace.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_UNQUOTED_PATTERN = /[\u0000-\u001F":[\\\]{}]|^(?:[ #-]|$)| $/
 
 /** Narrows an arbitrary delimiter option, shared by the library and the CLI so both report it alike. */
 export function assertValidDelimiter(delimiter: string): asserts delimiter is Delimiter {
@@ -27,56 +34,15 @@ export function assertValidIndentSize(indentSize: number): void {
  * followed by letters, digits, underscores, or dots.
  */
 export function isValidUnquotedKey(key: string): boolean {
-  return /^[A-Z_][\w.]*$/i.test(key)
+  return UNQUOTED_KEY_PATTERN.test(key)
 }
 
 /** Determines if a string value can be safely encoded without quotes. */
 export function isSafeUnquoted(value: string, delimiter: string = DEFAULT_DELIMITER): boolean {
-  if (!value) {
-    return false
-  }
-
-  // Only space and tab force quoting, unlike host `trim()`, which also strips other Unicode whitespace.
-  if (/^[ \t]|[ \t]$/.test(value)) {
-    return false
-  }
-
-  if (isBooleanOrNullLiteral(value) || isNumericLike(value)) {
-    return false
-  }
-
-  if (value.includes(':')) {
-    return false
-  }
-
-  if (value.includes('"') || value.includes('\\')) {
-    return false
-  }
-
-  if (/[[\]{}]/.test(value)) {
-    return false
-  }
-
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001F]/.test(value)) {
-    return false
-  }
-
-  if (value.includes(delimiter)) {
-    return false
-  }
-
-  if (value.startsWith(LIST_ITEM_MARKER)) {
-    return false
-  }
-
-  if (value.startsWith(COMMENT_MARKER)) {
-    return false
-  }
-
-  return true
-}
-
-function isNumericLike(value: string): boolean {
-  return NUMERIC_LIKE_PATTERN.test(value)
+  return (
+    !UNSAFE_UNQUOTED_PATTERN.test(value) &&
+    !value.includes(delimiter) &&
+    !isBooleanOrNullLiteral(value) &&
+    !NUMERIC_LIKE_PATTERN.test(value)
+  )
 }

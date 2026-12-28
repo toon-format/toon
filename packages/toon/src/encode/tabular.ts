@@ -1,5 +1,4 @@
-import type { FieldNode, JsonObject, JsonValue } from '../types.ts'
-import type { EncodablePrimitive } from './raw-string.ts'
+import type { FieldNode, JsonObject } from '../types.ts'
 import { isEmptyObject, isEncodablePrimitive, isJsonObject } from './normalize.ts'
 
 /** Classifies rows into a tabular field list, or undefined when they are not uniformly tabular. */
@@ -11,12 +10,14 @@ export function extractTabularFields(rows: readonly JsonObject[]): FieldNode[] |
 
   // All objects must have the same set of keys (order per object may vary).
   for (const row of rows) {
-    if (Object.keys(row).length !== firstKeys.length) {
+    const keys = Object.keys(row)
+    if (keys.length !== firstKeys.length) {
       return
     }
 
-    for (const key of firstKeys) {
-      if (!Object.hasOwn(row, key)) {
+    for (let index = 0; index < firstKeys.length; index++) {
+      const key = firstKeys[index]!
+      if (keys[index] !== key && !Object.hasOwn(row, key)) {
         return
       }
     }
@@ -24,10 +25,7 @@ export function extractTabularFields(rows: readonly JsonObject[]): FieldNode[] |
 
   const fieldNodes: FieldNode[] = []
   for (const key of firstKeys) {
-    const fieldNode = classifyColumn(
-      key,
-      rows.map((row) => row[key]!),
-    )
+    const fieldNode = classifyColumn(key, rows)
     if (!fieldNode) {
       return
     }
@@ -52,44 +50,24 @@ export function extractKeyedTabularFields(value: JsonObject): FieldNode[] | unde
   return extractTabularFields(entryValues as JsonObject[])
 }
 
-/** Reads one row's leaf cells in the field order `extractTabularFields` produced. */
-export function collectRowLeaves(
-  row: JsonObject,
-  fields: readonly FieldNode[],
-): EncodablePrimitive[] {
-  const leaves: EncodablePrimitive[] = []
-  collectLeafValues(row, fields, leaves)
-  return leaves
-}
-
-function classifyColumn(name: string, values: readonly JsonValue[]): FieldNode | undefined {
-  if (values.every((value) => isEncodablePrimitive(value))) {
+function classifyColumn(name: string, rows: readonly JsonObject[]): FieldNode | undefined {
+  if (rows.every((row) => isEncodablePrimitive(row[name]))) {
     return { name }
   }
 
-  if (!values.every((value) => isJsonObject(value) && !isEmptyObject(value))) {
-    return
+  const values: JsonObject[] = []
+  for (const row of rows) {
+    const value = row[name]
+    if (!isJsonObject(value) || isEmptyObject(value)) {
+      return
+    }
+    values.push(value)
   }
 
-  const children = extractTabularFields(values as JsonObject[])
+  const children = extractTabularFields(values)
   if (!children) {
     return
   }
 
   return { name, children }
-}
-
-function collectLeafValues(
-  row: JsonObject,
-  fields: readonly FieldNode[],
-  leaves: EncodablePrimitive[],
-): void {
-  for (const field of fields) {
-    const value = row[field.name]
-    if (field.children) {
-      collectLeafValues(value as JsonObject, field.children, leaves)
-    } else {
-      leaves.push(value as EncodablePrimitive)
-    }
-  }
 }

@@ -10,24 +10,70 @@ import type { EncodablePrimitive } from './raw-string.ts'
 import { BYTE_ORDER_MARK, DOUBLE_QUOTE, LIST_ITEM_MARKER, LIST_ITEM_PREFIX } from '../constants.ts'
 import { escapeString } from '../shared/string-utils.ts'
 import {
-  isArrayOfArrays,
   isArrayOfObjects,
   isArrayOfPrimitives,
-  isEmptyObject,
   isEncodablePrimitive,
   isJsonArray,
   isJsonObject,
 } from './normalize.ts'
-import { encodeAndJoinPrimitives, encodeKey, encodePrimitive, formatHeader } from './primitives.ts'
-import { collectRowLeaves, extractKeyedTabularFields, extractTabularFields } from './tabular.ts'
+import {
+  encodeAndJoinPrimitives,
+  encodeKey,
+  encodePrimitive,
+  encodeRow,
+  formatHeader,
+} from './primitives.ts'
+import { extractKeyedTabularFields, extractTabularFields } from './tabular.ts'
+
+/**
+ * One loop over the children of a container.
+ *
+ * Loops wait on a stack instead of nesting generators, so a line costs the same at
+ * any depth, and lines can still be produced one step at a time.
+ */
+interface PendingLoop {
+  index: number
+  readonly count: number
+  readonly encodeChild: (index: number) => void
+}
+
+interface EncodeState {
+  readonly options: ResolvedEncodeOptions
+  /** Lines produced so far and not taken yet. */
+  readonly lines: string[]
+  /** Unfinished loops, the innermost one last. */
+  readonly pendingLoops: PendingLoop[]
+  /** Indentation by depth. */
+  readonly indentations: string[]
+}
 
 // #region Encode normalized JsonValue
 
-export function* encodeJsonValue(
+export function encodeJsonValue(value: JsonValue, options: ResolvedEncodeOptions): string {
+  const state = startEncoding(value, options)
+  while (encodeNextChild(state));
+
+  return state.lines.join('\n')
+}
+
+export function* encodeJsonValueLines(
   value: JsonValue,
   options: ResolvedEncodeOptions,
-  depth: Depth,
 ): Generator<string> {
+  const state = startEncoding(value, options)
+  const { lines } = state
+
+  do {
+    for (let index = 0; index < lines.length; index++) {
+      yield lines[index]!
+    }
+    lines.length = 0
+  } while (encodeNextChild(state))
+}
+
+function startEncoding(value: JsonValue, options: ResolvedEncodeOptions): EncodeState {
+  const state: EncodeState = { options, lines: [], pendingLoops: [], indentations: [] }
+
   if (isEncodablePrimitive(value)) {
     // Unquoted, a leading U+FEFF would be read as the document's byte-order mark and stripped on decode.
     const encodedPrimitive =
@@ -35,65 +81,73 @@ export function* encodeJsonValue(
         ? `${DOUBLE_QUOTE}${escapeString(value)}${DOUBLE_QUOTE}`
         : encodePrimitive(value, options.delimiter)
 
-    if (encodedPrimitive !== '') yield encodedPrimitive
-
-    return
-  }
-
-  if (isJsonArray(value)) {
-    yield* encodeArrayLines(undefined, value, depth, options)
+    if (encodedPrimitive !== '') state.lines.push(encodedPrimitive)
+  } else if (isJsonArray(value)) {
+    encodeArray(undefined, value, 0, state)
   } else if (isJsonObject(value)) {
     const keyedFields = extractKeyedTabularFields(value)
     if (keyedFields) {
-      yield* encodeKeyedObjectLines(undefined, value, keyedFields, depth, options)
-      return
+      encodeKeyedObject(undefined, value, keyedFields, 0, state)
+    } else {
+      encodeObjectEntries(value, 0, state)
     }
-
-    yield* encodeObjectLines(value, depth, options)
   }
+
+  return state
+}
+
+/** Schedules a loop that runs before any loop scheduled earlier. */
+function encodeChildren(
+  count: number,
+  state: EncodeState,
+  encodeChild: (index: number) => void,
+): void {
+  if (count > 0) state.pendingLoops.push({ index: 0, count, encodeChild })
+}
+
+/** Runs one step of the innermost loop, or returns false when none is left. */
+function encodeNextChild({ pendingLoops }: EncodeState): boolean {
+  const loop = pendingLoops.at(-1)
+  if (!loop) return false
+
+  const index = loop.index++
+  if (loop.index === loop.count) pendingLoops.pop()
+  loop.encodeChild(index)
+
+  return true
 }
 
 // #endregion
 
 // #region Object encoding
 
-function* encodeObjectLines(
+function encodeObjectEntries(
   value: JsonObject,
   depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  for (const [key, val] of Object.entries(value)) {
-    yield* encodeKeyValuePairLines(key, val, depth, options)
-  }
+  state: EncodeState,
+  firstEntry = 0,
+): void {
+  const keys = Object.keys(value)
+  encodeChildren(keys.length - firstEntry, state, (index) => {
+    const key = keys[firstEntry + index]!
+    encodeKeyValuePair(key, value[key]!, depth, state)
+  })
 }
 
-function* encodeKeyValuePairLines(
-  key: string,
-  value: JsonValue,
-  depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  const encodedKey = encodeKey(key)
-
+function encodeKeyValuePair(key: string, value: JsonValue, depth: Depth, state: EncodeState): void {
   if (isEncodablePrimitive(value)) {
-    yield indentedLine(
-      depth,
-      `${encodedKey}: ${encodePrimitive(value, options.delimiter)}`,
-      options.indentSize,
-    )
+    pushLine(depth, `${encodeKey(key)}: ${encodePrimitive(value, state.options.delimiter)}`, state)
   } else if (isJsonArray(value)) {
-    yield* encodeArrayLines(key, value, depth, options)
+    encodeArray(key, value, depth, state)
   } else if (isJsonObject(value)) {
     const keyedFields = extractKeyedTabularFields(value)
     if (keyedFields) {
-      yield* encodeKeyedObjectLines(key, value, keyedFields, depth, options)
+      encodeKeyedObject(key, value, keyedFields, depth, state)
       return
     }
 
-    yield indentedLine(depth, `${encodedKey}:`, options.indentSize)
-    if (!isEmptyObject(value)) {
-      yield* encodeObjectLines(value, depth + 1, options)
-    }
+    pushLine(depth, `${encodeKey(key)}:`, state)
+    encodeObjectEntries(value, depth + 1, state)
   }
 }
 
@@ -101,292 +155,199 @@ function* encodeKeyValuePairLines(
 
 // #region Keyed tabular objects
 
-function* encodeKeyedObjectLines(
+function encodeKeyedObject(
   key: string | undefined,
   value: JsonObject,
   fields: readonly FieldNode[],
   depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  const entries = Object.entries(value)
-  const header = formatHeader(entries.length, {
+  state: EncodeState,
+): void {
+  const entryKeys = Object.keys(value)
+  const header = formatHeader(entryKeys.length, {
     key,
     fields,
-    delimiter: options.delimiter,
+    delimiter: state.options.delimiter,
     keyed: true,
   })
-  yield indentedLine(depth, header, options.indentSize)
-  yield* encodeKeyedEntryRowsLines(entries, fields, depth + 1, options)
+  pushLine(depth, header, state)
+  encodeKeyedEntryRows(entryKeys, value, fields, depth + 1, state)
 }
 
-function* encodeKeyedEntryRowsLines(
-  entries: readonly [string, JsonValue][],
+function encodeKeyedEntryRows(
+  entryKeys: readonly string[],
+  value: JsonObject,
   fields: readonly FieldNode[],
   depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  for (const [entryKey, entryValue] of entries) {
-    const leaves = collectRowLeaves(entryValue as JsonObject, fields)
-    yield indentedLine(
-      depth,
-      `${encodeKey(entryKey)}: ${encodeAndJoinPrimitives(leaves, options.delimiter)}`,
-      options.indentSize,
-    )
-  }
+  state: EncodeState,
+): void {
+  encodeChildren(entryKeys.length, state, (index) => {
+    const entryKey = entryKeys[index]!
+    const row = encodeRow(value[entryKey] as JsonObject, fields, state.options.delimiter)
+    pushLine(depth, `${encodeKey(entryKey)}: ${row}`, state)
+  })
 }
 
 // #endregion
 
 // #region Array encoding
 
-function* encodeArrayLines(
+function encodeArray(
   key: string | undefined,
   value: JsonArray,
   depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
+  state: EncodeState,
+): void {
   if (value.length === 0) {
-    const line = key != null ? `${encodeKey(key)}: []` : '[]'
-    yield indentedLine(depth, line, options.indentSize)
+    pushLine(depth, key != null ? `${encodeKey(key)}: []` : '[]', state)
     return
   }
+
+  const { delimiter } = state.options
 
   if (isArrayOfPrimitives(value)) {
-    const arrayLine = encodeInlineArrayLine(value, options.delimiter, key)
-    yield indentedLine(depth, arrayLine, options.indentSize)
+    pushLine(depth, encodeInlineArray(value, delimiter, key), state)
     return
-  }
-
-  if (isArrayOfArrays(value)) {
-    const allPrimitiveArrays = value.every((arr) => isArrayOfPrimitives(arr))
-    if (allPrimitiveArrays) {
-      yield* encodeArrayOfArraysAsListItemsLines(key, value, depth, options)
-      return
-    }
   }
 
   if (isArrayOfObjects(value)) {
     const fields = extractTabularFields(value)
     if (fields) {
-      yield* encodeArrayOfObjectsAsTabularLines(key, value, fields, depth, options)
-    } else {
-      yield* encodeMixedArrayAsListItemsLines(key, value, depth, options)
-    }
-    return
-  }
-
-  yield* encodeMixedArrayAsListItemsLines(key, value, depth, options)
-}
-
-// #endregion
-
-// #region Array of arrays (list form)
-
-function* encodeArrayOfArraysAsListItemsLines(
-  prefix: string | undefined,
-  values: readonly JsonArray[],
-  depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  const header = formatHeader(values.length, { key: prefix, delimiter: options.delimiter })
-  yield indentedLine(depth, header, options.indentSize)
-
-  for (const arr of values) {
-    if (isArrayOfPrimitives(arr)) {
-      const arrayLine = encodeInlineArrayLine(arr, options.delimiter)
-      yield indentedListItem(depth + 1, arrayLine, options.indentSize)
+      pushLine(depth, formatHeader(value.length, { key, fields, delimiter }), state)
+      encodeTabularRows(value, fields, depth + 1, state)
+      return
     }
   }
+
+  pushLine(depth, formatHeader(value.length, { key, delimiter }), state)
+  encodeListItems(value, depth + 1, state)
 }
 
-function encodeInlineArrayLine(
+function encodeInlineArray(
   values: readonly EncodablePrimitive[],
   delimiter: string,
   prefix?: string,
 ): string {
   const header = formatHeader(values.length, { key: prefix, delimiter })
-  const joinedValue = encodeAndJoinPrimitives(values, delimiter)
-
   if (values.length === 0) return header
 
-  return `${header} ${joinedValue}`
+  return `${header} ${encodeAndJoinPrimitives(values, delimiter)}`
+}
+
+function encodeTabularRows(
+  rows: readonly JsonObject[],
+  fields: readonly FieldNode[],
+  depth: Depth,
+  state: EncodeState,
+): void {
+  encodeChildren(rows.length, state, (index) => {
+    pushLine(depth, encodeRow(rows[index]!, fields, state.options.delimiter), state)
+  })
 }
 
 // #endregion
 
-// #region Array of objects (tabular form)
+// #region List items
 
-function* encodeArrayOfObjectsAsTabularLines(
-  prefix: string | undefined,
-  rows: readonly JsonObject[],
-  fields: readonly FieldNode[],
-  depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  const header = formatHeader(rows.length, { key: prefix, fields, delimiter: options.delimiter })
-  yield indentedLine(depth, header, options.indentSize)
-
-  yield* writeTabularRowsLines(rows, fields, depth + 1, options)
+function encodeListItems(items: readonly JsonValue[], depth: Depth, state: EncodeState): void {
+  encodeChildren(items.length, state, (index) => encodeListItem(items[index]!, depth, state))
 }
 
-function* writeTabularRowsLines(
-  rows: readonly JsonObject[],
-  fields: readonly FieldNode[],
-  depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  for (const row of rows) {
-    const leaves = collectRowLeaves(row, fields)
-    yield indentedLine(
-      depth,
-      encodeAndJoinPrimitives(leaves, options.delimiter),
-      options.indentSize,
-    )
+function encodeListItem(value: JsonValue, depth: Depth, state: EncodeState): void {
+  const { delimiter } = state.options
+
+  if (isEncodablePrimitive(value)) {
+    pushListItem(depth, encodePrimitive(value, delimiter), state)
+  } else if (isJsonArray(value)) {
+    if (isArrayOfPrimitives(value)) {
+      pushListItem(depth, encodeInlineArray(value, delimiter), state)
+    } else {
+      pushListItem(depth, formatHeader(value.length, { delimiter }), state)
+      encodeListItems(value, depth + 1, state)
+    }
+  } else if (isJsonObject(value)) {
+    encodeObjectAsListItem(value, depth, state)
   }
 }
 
-// #endregion
-
-// #region Array of objects (list form)
-
-function* encodeMixedArrayAsListItemsLines(
-  prefix: string | undefined,
-  items: readonly JsonValue[],
-  depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  const header = formatHeader(items.length, { key: prefix, delimiter: options.delimiter })
-  yield indentedLine(depth, header, options.indentSize)
-
-  for (const item of items) {
-    yield* encodeListItemValueLines(item, depth + 1, options)
-  }
-}
-
-function* encodeObjectAsListItemLines(
-  obj: JsonObject,
-  depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  if (isEmptyObject(obj)) {
-    yield indentedLine(depth, LIST_ITEM_MARKER, options.indentSize)
+function encodeObjectAsListItem(obj: JsonObject, depth: Depth, state: EncodeState): void {
+  const firstKey = Object.keys(obj)[0]
+  if (firstKey === undefined) {
+    pushLine(depth, LIST_ITEM_MARKER, state)
     return
   }
 
-  const entries = Object.entries(obj)
-  const [firstKey, firstValue] = entries[0]!
-  const restEntries = entries.slice(1)
+  const firstValue = obj[firstKey]!
+  const { delimiter } = state.options
 
-  if (isJsonArray(firstValue) && isArrayOfObjects(firstValue)) {
-    const fields = extractTabularFields(firstValue)
-    if (fields) {
-      const header = formatHeader(firstValue.length, {
-        key: firstKey,
-        fields,
-        delimiter: options.delimiter,
-      })
-      yield indentedListItem(depth, header, options.indentSize)
-      yield* writeTabularRowsLines(firstValue, fields, depth + 2, options)
-
-      if (restEntries.length > 0) {
-        const restObj: JsonObject = Object.fromEntries(restEntries)
-        yield* encodeObjectLines(restObj, depth + 1, options)
-      }
-      return
-    }
-  }
-
-  if (isJsonObject(firstValue)) {
-    const keyedFields = extractKeyedTabularFields(firstValue)
-    if (keyedFields) {
-      const keyedEntries = Object.entries(firstValue)
-      const header = formatHeader(keyedEntries.length, {
-        key: firstKey,
-        fields: keyedFields,
-        delimiter: options.delimiter,
-        keyed: true,
-      })
-      yield indentedListItem(depth, header, options.indentSize)
-      yield* encodeKeyedEntryRowsLines(keyedEntries, keyedFields, depth + 2, options)
-
-      if (restEntries.length > 0) {
-        const restObj: JsonObject = Object.fromEntries(restEntries)
-        yield* encodeObjectLines(restObj, depth + 1, options)
-      }
-      return
-    }
-  }
-
-  const encodedKey = encodeKey(firstKey)
+  // Scheduled first, so that it runs after the first value's own children.
+  encodeObjectEntries(obj, depth + 1, state, 1)
 
   if (isEncodablePrimitive(firstValue)) {
-    const encodedValue = encodePrimitive(firstValue, options.delimiter)
-    yield indentedListItem(depth, `${encodedKey}: ${encodedValue}`, options.indentSize)
+    pushListItem(depth, `${encodeKey(firstKey)}: ${encodePrimitive(firstValue, delimiter)}`, state)
   } else if (isJsonArray(firstValue)) {
-    if (firstValue.length === 0) {
-      yield indentedListItem(depth, `${encodedKey}: []`, options.indentSize)
-    } else if (isArrayOfPrimitives(firstValue)) {
-      const arrayLine = encodeInlineArrayLine(firstValue, options.delimiter)
-      yield indentedListItem(depth, `${encodedKey}${arrayLine}`, options.indentSize)
-    } else {
-      const header = formatHeader(firstValue.length, { delimiter: options.delimiter })
-      yield indentedListItem(depth, `${encodedKey}${header}`, options.indentSize)
-
-      for (const item of firstValue) {
-        yield* encodeListItemValueLines(item, depth + 2, options)
-      }
-    }
+    encodeArrayAsFirstField(firstKey, firstValue, depth, state)
   } else if (isJsonObject(firstValue)) {
-    yield indentedListItem(depth, `${encodedKey}:`, options.indentSize)
-    if (!isEmptyObject(firstValue)) {
-      yield* encodeObjectLines(firstValue, depth + 2, options)
+    const fields = extractKeyedTabularFields(firstValue)
+    if (fields) {
+      const entryKeys = Object.keys(firstValue)
+      const header = formatHeader(entryKeys.length, {
+        key: firstKey,
+        fields,
+        delimiter,
+        keyed: true,
+      })
+      pushListItem(depth, header, state)
+      encodeKeyedEntryRows(entryKeys, firstValue, fields, depth + 2, state)
+      return
     }
-  }
 
-  if (restEntries.length > 0) {
-    const restObj: JsonObject = Object.fromEntries(restEntries)
-    yield* encodeObjectLines(restObj, depth + 1, options)
+    pushListItem(depth, `${encodeKey(firstKey)}:`, state)
+    encodeObjectEntries(firstValue, depth + 2, state)
   }
 }
 
-// #endregion
-
-// #region List item encoding helpers
-
-function* encodeListItemValueLines(
-  value: JsonValue,
+function encodeArrayAsFirstField(
+  key: string,
+  value: JsonArray,
   depth: Depth,
-  options: ResolvedEncodeOptions,
-): Generator<string> {
-  if (isEncodablePrimitive(value)) {
-    yield indentedListItem(depth, encodePrimitive(value, options.delimiter), options.indentSize)
-  } else if (isJsonArray(value)) {
-    if (isArrayOfPrimitives(value)) {
-      const arrayLine = encodeInlineArrayLine(value, options.delimiter)
-      yield indentedListItem(depth, arrayLine, options.indentSize)
-    } else {
-      const header = formatHeader(value.length, { delimiter: options.delimiter })
-      yield indentedListItem(depth, header, options.indentSize)
-      for (const item of value) {
-        yield* encodeListItemValueLines(item, depth + 1, options)
-      }
-    }
-  } else if (isJsonObject(value)) {
-    yield* encodeObjectAsListItemLines(value, depth, options)
+  state: EncodeState,
+): void {
+  const { delimiter } = state.options
+
+  if (value.length === 0) {
+    pushListItem(depth, `${encodeKey(key)}: []`, state)
+    return
   }
+
+  if (isArrayOfPrimitives(value)) {
+    pushListItem(depth, encodeInlineArray(value, delimiter, key), state)
+    return
+  }
+
+  if (isArrayOfObjects(value)) {
+    const fields = extractTabularFields(value)
+    if (fields) {
+      pushListItem(depth, formatHeader(value.length, { key, fields, delimiter }), state)
+      encodeTabularRows(value, fields, depth + 2, state)
+      return
+    }
+  }
+
+  pushListItem(depth, formatHeader(value.length, { key, delimiter }), state)
+  encodeListItems(value, depth + 2, state)
 }
 
 // #endregion
 
-// #region Indentation helpers
+// #region Line output
 
-function indentedLine(depth: Depth, content: string, indentSize: number): string {
-  const indentation = ' '.repeat(indentSize * depth)
-  return indentation + content
+function pushLine(depth: Depth, content: string, state: EncodeState): void {
+  const indentation = (state.indentations[depth] ??= ' '.repeat(state.options.indentSize * depth))
+  state.lines.push(indentation + content)
 }
 
-function indentedListItem(depth: Depth, content: string, indentSize: number): string {
-  return indentedLine(depth, LIST_ITEM_PREFIX + content, indentSize)
+function pushListItem(depth: Depth, content: string, state: EncodeState): void {
+  pushLine(depth, LIST_ITEM_PREFIX + content, state)
 }
 
 // #endregion
