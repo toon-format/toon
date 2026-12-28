@@ -419,6 +419,52 @@ describe('streaming decode', () => {
   })
 })
 
+describe('event delivery', () => {
+  // The last value is malformed, so its line delivers a key and then an error.
+  const lines = ['a: 1', 'b: "open']
+  const expectedLog = ['pull 0', 'pull 1', 'startObject', 'key a', 'primitive 1', 'key b', 'error']
+
+  function describeEvent(event: JsonStreamEvent): string {
+    if (event.type === 'key') return `key ${event.key}`
+    if (event.type === 'primitive') return `primitive ${event.value}`
+    return event.type
+  }
+
+  it('hands out decoded events before it pulls another line or throws', () => {
+    const log: string[] = []
+    function* source(): Generator<string> {
+      for (const [index, line] of lines.entries()) {
+        log.push(`pull ${index}`)
+        yield line
+      }
+    }
+
+    expect(() => {
+      for (const event of decodeStreamSync(source())) log.push(describeEvent(event))
+    }).toThrow(/unterminated string/i)
+    log.push('error')
+
+    expect(log).toEqual(expectedLog)
+  })
+
+  it('does so for an async source too', async () => {
+    const log: string[] = []
+    async function* source(): AsyncGenerator<string> {
+      for (const [index, line] of lines.entries()) {
+        log.push(`pull ${index}`)
+        yield line
+      }
+    }
+
+    await expect(async () => {
+      for await (const event of decodeStream(source())) log.push(describeEvent(event))
+    }).rejects.toThrow(/unterminated string/i)
+    log.push('error')
+
+    expect(log).toEqual(expectedLog)
+  })
+})
+
 async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
   const results: T[] = []
   for await (const item of iterable) {

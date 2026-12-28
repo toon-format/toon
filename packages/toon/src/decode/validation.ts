@@ -57,9 +57,13 @@ export function validateNoBlankLinesInRange(
 ): void {
   if (startLine === undefined || endLine === undefined) return
 
-  const firstBlank = blankLines.find(
-    (blank) => blank.lineNumber > startLine && blank.lineNumber < endLine,
-  )
+  // Searched from the end, because blank lines before the range would otherwise be rescanned for every array.
+  let firstBlank: BlankLineInfo | undefined
+  for (let i = blankLines.length - 1; i >= 0; i--) {
+    const blank = blankLines[i]!
+    if (blank.lineNumber <= startLine) break
+    if (blank.lineNumber < endLine) firstBlank = blank
+  }
 
   if (firstBlank) {
     throw new ToonDecodeError(`Blank lines inside ${context} are not allowed in strict mode`, {

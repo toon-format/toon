@@ -49,8 +49,10 @@ export function escapeString(value: string): string {
  * Lone surrogates in `\uXXXX` escapes are rejected.
  */
 export function unescapeString(value: string): string {
-  let unescaped = ''
-  let i = 0
+  let i = value.indexOf(BACKSLASH)
+  if (i === -1) return value
+
+  let unescaped = value.slice(0, i)
 
   while (i < value.length) {
     if (value[i] === BACKSLASH) {
@@ -110,8 +112,10 @@ export function unescapeString(value: string): string {
       throw new SyntaxError(`Invalid escape sequence: \\${next}`)
     }
 
-    unescaped += value[i]
-    i++
+    const nextEscapeIndex = value.indexOf(BACKSLASH, i)
+    const literalEnd = nextEscapeIndex === -1 ? value.length : nextEscapeIndex
+    unescaped += value.slice(i, literalEnd)
+    i = literalEnd
   }
 
   return unescaped
@@ -135,8 +139,15 @@ export function findClosingQuote(content: string, start: number): number {
 
 /** Finds the index of a character outside of quoted sections. */
 export function findUnquotedChar(content: string, char: string, start = 0): number {
+  const firstIndex = content.indexOf(char, start)
+  if (firstIndex === -1) return -1
+
+  // Only a quote before the first match can put that match inside a quoted section.
+  const firstQuoteIndex = content.indexOf(DOUBLE_QUOTE, start)
+  if (firstQuoteIndex === -1 || firstQuoteIndex > firstIndex) return firstIndex
+
   let inQuotes = false
-  let i = start
+  let i = firstQuoteIndex
 
   while (i < content.length) {
     if (content[i] === BACKSLASH && i + 1 < content.length && inQuotes) {

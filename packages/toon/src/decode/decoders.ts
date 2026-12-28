@@ -13,7 +13,7 @@ import { COLON, DEFAULT_DELIMITER, LIST_ITEM_MARKER, LIST_ITEM_PREFIX } from '..
 import { findUnquotedChar, trimSpaces } from '../shared/string-utils.ts'
 import { assertValidIndentSize } from '../shared/validation.ts'
 import { ToonDecodeError, withLine } from './errors.ts'
-import { createLineReader, driveAsync, driveSync, peekLine, readLine } from './line-reader.ts'
+import { createLineReader, driveAsync, driveSync, emit, peekLine, readLine } from './line-reader.ts'
 import {
   countLeafFields,
   isArrayHeaderContent,
@@ -55,7 +55,7 @@ export function decodeStreamSync(
 ): Generator<JsonStreamEvent> {
   const resolvedOptions = resolveContext(options)
   const reader = createLineReader(resolvedOptions)
-  return driveSync(source, decodeDocument(reader, resolvedOptions))
+  return driveSync(source, reader, decodeDocument(reader, resolvedOptions))
 }
 
 export function decodeStream(
@@ -64,7 +64,7 @@ export function decodeStream(
 ): AsyncGenerator<JsonStreamEvent> {
   const resolvedOptions = resolveContext(options)
   const reader = createLineReader(resolvedOptions)
-  return driveAsync(source, decodeDocument(reader, resolvedOptions))
+  return driveAsync(source, reader, decodeDocument(reader, resolvedOptions))
 }
 
 // #endregion
@@ -78,15 +78,15 @@ function* decodeDocument(reader: LineReader, options: DecoderContext): LineRule 
   }
 
   if (!first) {
-    yield { type: 'startObject' }
-    yield { type: 'endObject' }
+    emit(reader, { type: 'startObject' })
+    emit(reader, { type: 'endObject' })
     return
   }
 
   if (trimSpaces(first.content) === '[]') {
-    yield* readLine(reader)
-    yield { type: 'startArray', length: 0 }
-    yield { type: 'endArray' }
+    readLine(reader)
+    emit(reader, { type: 'startArray', length: 0 })
+    emit(reader, { type: 'endArray' })
     yield* assertFullyConsumed(reader)
     return
   }
@@ -96,7 +96,7 @@ function* decodeDocument(reader: LineReader, options: DecoderContext): LineRule 
       resolveArrayHeader(parseArrayHeaderLine(first.content, DEFAULT_DELIMITER), options.strict),
     )
     if (headerInfo) {
-      yield* readLine(reader)
+      readLine(reader)
       yield* decodeArrayFromHeader(
         headerInfo.header,
         headerInfo.inlineValues,
@@ -110,11 +110,14 @@ function* decodeDocument(reader: LineReader, options: DecoderContext): LineRule 
     }
   }
 
-  yield* readLine(reader)
+  readLine(reader)
   const following = yield* peekLine(reader)
   const hasMore = following !== undefined
   if (!hasMore && !isKeyValueContent(first.content)) {
-    yield { type: 'primitive', value: withLine(first, () => parsePrimitiveToken(first.content)) }
+    emit(reader, {
+      type: 'primitive',
+      value: withLine(first, () => parsePrimitiveToken(first.content)),
+    })
     return
   }
 
@@ -126,7 +129,7 @@ function* decodeDocument(reader: LineReader, options: DecoderContext): LineRule 
   }
 
   const rootSeenKeys = options.strict ? new Set<string>() : undefined
-  yield { type: 'startObject' }
+  emit(reader, { type: 'startObject' })
   yield* decodeKeyValue(first, reader, 0, options, rootSeenKeys)
 
   while (true) {
@@ -139,11 +142,11 @@ function* decodeDocument(reader: LineReader, options: DecoderContext): LineRule 
       throw overIndentedLineError(line, 0)
     }
 
-    yield* readLine(reader)
+    readLine(reader)
     yield* decodeKeyValue(line, reader, 0, options, rootSeenKeys)
   }
 
-  yield { type: 'endObject' }
+  emit(reader, { type: 'endObject' })
 }
 
 // #endregion
@@ -231,7 +234,7 @@ function* decodeKeyValue(
   )
   if (arrayHeader && arrayHeader.header.key !== undefined) {
     assertNoDuplicateKey(arrayHeader.header.key, line, seenKeys)
-    yield { type: 'key', key: arrayHeader.header.key }
+    emit(reader, { type: 'key', key: arrayHeader.header.key })
     yield* decodeArrayFromHeader(
       arrayHeader.header,
       arrayHeader.inlineValues,
@@ -251,30 +254,30 @@ function* decodeKeyValue(
   const rest = trimSpaces(content.slice(end))
 
   assertNoDuplicateKey(key, line, seenKeys)
-  yield { type: 'key', key }
+  emit(reader, { type: 'key', key })
 
   if (!rest) {
     const nextLine = yield* peekLine(reader)
     if (nextLine && nextLine.depth > baseDepth) {
       assertNoDepthJump(nextLine, baseDepth, options.strict)
-      yield { type: 'startObject' }
+      emit(reader, { type: 'startObject' })
       yield* decodeObjectFields(reader, baseDepth + 1, options)
-      yield { type: 'endObject' }
+      emit(reader, { type: 'endObject' })
       return
     }
 
-    yield { type: 'startObject' }
-    yield { type: 'endObject' }
+    emit(reader, { type: 'startObject' })
+    emit(reader, { type: 'endObject' })
     return
   }
 
   if (rest === '[]') {
-    yield { type: 'startArray', length: 0 }
-    yield { type: 'endArray' }
+    emit(reader, { type: 'startArray', length: 0 })
+    emit(reader, { type: 'endArray' })
     return
   }
 
-  yield { type: 'primitive', value: withLine(line, () => parsePrimitiveToken(rest)) }
+  emit(reader, { type: 'primitive', value: withLine(line, () => parsePrimitiveToken(rest)) })
 }
 
 function* decodeObjectFields(
@@ -297,7 +300,7 @@ function* decodeObjectFields(
       throw overIndentedLineError(line, computedDepth)
     }
 
-    yield* readLine(reader)
+    readLine(reader)
     yield* decodeKeyValue(line, reader, computedDepth, options, seenKeys)
   }
 }
@@ -328,30 +331,31 @@ function* decodeArrayFromHeader(
     return
   }
 
-  yield { type: 'startArray', length: header.length }
+  emit(reader, { type: 'startArray', length: header.length })
 
   if (inlineValues) {
-    yield* decodeInlinePrimitiveArray(header, inlineValues, options, headerLine)
-    yield { type: 'endArray' }
+    decodeInlinePrimitiveArray(header, inlineValues, reader, options, headerLine)
+    emit(reader, { type: 'endArray' })
     return
   }
 
   if (header.fields && header.fields.length > 0) {
     yield* decodeTabularArray(header, reader, baseDepth, options, headerLine)
-    yield { type: 'endArray' }
+    emit(reader, { type: 'endArray' })
     return
   }
 
   yield* decodeListArray(header, reader, baseDepth, options, headerLine)
-  yield { type: 'endArray' }
+  emit(reader, { type: 'endArray' })
 }
 
-function* decodeInlinePrimitiveArray(
+function decodeInlinePrimitiveArray(
   header: ArrayHeaderInfo,
   inlineValues: string,
+  reader: LineReader,
   options: DecoderContext,
   headerLine: ParsedLine,
-): Generator<JsonStreamEvent> {
+): void {
   const values = withLine(headerLine, () => parseDelimitedValues(inlineValues, header.delimiter))
   const primitives = withLine(headerLine, () => mapRowValuesToPrimitives(values))
 
@@ -359,7 +363,7 @@ function* decodeInlinePrimitiveArray(
     assertExpectedCount(primitives.length, header.length, 'inline-form values', headerLine)
 
   for (const primitive of primitives) {
-    yield { type: 'primitive', value: primitive }
+    emit(reader, { type: 'primitive', value: primitive })
   }
 }
 
@@ -378,7 +382,7 @@ function* decodeKeyedObject(
   let endLine: number | undefined
   let lastEntryLine: ParsedLine = headerLine
 
-  yield { type: 'startObject' }
+  emit(reader, { type: 'startObject' })
 
   // A keyed scope ends only by dedent or end of input, so every line at entry depth
   // carrying an unquoted colon is an entry row.
@@ -399,7 +403,7 @@ function* decodeKeyedObject(
       })
     }
 
-    yield* readLine(reader)
+    readLine(reader)
     if (startLine === undefined) {
       startLine = line.lineNumber
     }
@@ -408,7 +412,7 @@ function* decodeKeyedObject(
 
     const { key, end } = withLine(line, () => parseKeyToken(line.content, 0))
     assertNoDuplicateKey(key, line, seenEntryKeys)
-    yield { type: 'key', key }
+    emit(reader, { type: 'key', key })
 
     const cellsContent = trimSpaces(line.content.slice(end))
     const values =
@@ -418,7 +422,7 @@ function* decodeKeyedObject(
     assertExpectedCount(values.length, leafFieldCount, 'keyed entry cells', line)
 
     const primitives = withLine(line, () => mapRowValuesToPrimitives(values))
-    yield* yieldObjectFromFields(header.fields!, primitives)
+    emitObjectFromFields(reader, header.fields!, primitives)
 
     entryCount++
   }
@@ -433,7 +437,7 @@ function* decodeKeyedObject(
     )
   }
 
-  yield { type: 'endObject' }
+  emit(reader, { type: 'endObject' })
 }
 
 function* decodeTabularArray(
@@ -470,12 +474,12 @@ function* decodeTabularArray(
     endLine = line.lineNumber
     lastRowLine = line
 
-    yield* readLine(reader)
+    readLine(reader)
     const values = withLine(line, () => parseDelimitedValues(line.content, header.delimiter))
     assertExpectedCount(values.length, countLeafFields(header.fields!), 'tabular row values', line)
 
     const primitives = withLine(line, () => mapRowValuesToPrimitives(values))
-    yield* yieldObjectFromFields(header.fields!, primitives)
+    emitObjectFromFields(reader, header.fields!, primitives)
 
     rowCount++
   }
@@ -542,7 +546,7 @@ function* decodeListArray(
 }
 
 function* decodeListItem(reader: LineReader, baseDepth: Depth, options: DecoderContext): LineRule {
-  const line = yield* readLine(reader)
+  const line = readLine(reader)
   if (!line) {
     throw new ReferenceError('Expected list item')
   }
@@ -550,8 +554,8 @@ function* decodeListItem(reader: LineReader, baseDepth: Depth, options: DecoderC
   let afterHyphen: string
 
   if (line.content === LIST_ITEM_MARKER) {
-    yield { type: 'startObject' }
-    yield { type: 'endObject' }
+    emit(reader, { type: 'startObject' })
+    emit(reader, { type: 'endObject' })
     return
   } else if (line.content.startsWith(LIST_ITEM_PREFIX)) {
     // "-" may be followed by several spaces, so `-   [2]: x` reads like `-   a: 1`.
@@ -564,14 +568,14 @@ function* decodeListItem(reader: LineReader, baseDepth: Depth, options: DecoderC
   }
 
   if (!trimSpaces(afterHyphen)) {
-    yield { type: 'startObject' }
-    yield { type: 'endObject' }
+    emit(reader, { type: 'startObject' })
+    emit(reader, { type: 'endObject' })
     return
   }
 
   if (trimSpaces(afterHyphen) === '[]') {
-    yield { type: 'startArray', length: 0 }
-    yield { type: 'endArray' }
+    emit(reader, { type: 'startArray', length: 0 })
+    emit(reader, { type: 'endArray' })
     return
   }
 
@@ -606,8 +610,8 @@ function* decodeListItem(reader: LineReader, baseDepth: Depth, options: DecoderC
   if (headerInfo && headerInfo.header.key !== undefined && headerInfo.header.fields !== undefined) {
     const header = headerInfo.header
     const seenKeys = options.strict ? new Set<string>([header.key!]) : undefined
-    yield { type: 'startObject' }
-    yield { type: 'key', key: header.key! }
+    emit(reader, { type: 'startObject' })
+    emit(reader, { type: 'key', key: header.key! })
 
     // Use `baseDepth + 1` for the array so rows are at `baseDepth + 2`.
     yield* decodeArrayFromHeader(
@@ -621,22 +625,25 @@ function* decodeListItem(reader: LineReader, baseDepth: Depth, options: DecoderC
 
     yield* followSiblingFields(reader, baseDepth + 1, options, seenKeys)
 
-    yield { type: 'endObject' }
+    emit(reader, { type: 'endObject' })
     return
   }
 
   if (isKeyValueContent(afterHyphen)) {
     const seenKeys = options.strict ? new Set<string>() : undefined
-    yield { type: 'startObject' }
+    emit(reader, { type: 'startObject' })
     yield* decodeKeyValue(itemLine, reader, baseDepth + 1, options, seenKeys)
 
     yield* followSiblingFields(reader, baseDepth + 1, options, seenKeys)
 
-    yield { type: 'endObject' }
+    emit(reader, { type: 'endObject' })
     return
   }
 
-  yield { type: 'primitive', value: withLine(itemLine, () => parsePrimitiveToken(afterHyphen)) }
+  emit(reader, {
+    type: 'primitive',
+    value: withLine(itemLine, () => parsePrimitiveToken(afterHyphen)),
+  })
 }
 
 function* followSiblingFields(
@@ -656,7 +663,7 @@ function* followSiblingFields(
     }
 
     // A hyphen marks a list item only at item depth, so a `- ` line here is a further field.
-    yield* readLine(reader)
+    readLine(reader)
     yield* decodeKeyValue(nextLine, reader, followDepth, options, seenKeys)
   }
 }
@@ -688,27 +695,28 @@ function resolveArrayHeader(
   return { header: result.header, inlineValues: result.inlineValues }
 }
 
-function* yieldObjectFromFields(
+function emitObjectFromFields(
+  reader: LineReader,
   fields: readonly FieldNode[],
   primitives: readonly JsonPrimitive[],
-): Generator<JsonStreamEvent> {
+): void {
   let cellIndex = 0
 
-  function* walkFieldGroup(nodes: readonly FieldNode[]): Generator<JsonStreamEvent> {
-    yield { type: 'startObject' }
+  function emitFieldGroup(nodes: readonly FieldNode[]): void {
+    emit(reader, { type: 'startObject' })
     for (const node of nodes) {
-      yield { type: 'key', key: node.name }
+      emit(reader, { type: 'key', key: node.name })
       if (node.children) {
-        yield* walkFieldGroup(node.children)
+        emitFieldGroup(node.children)
       } else {
-        yield { type: 'primitive', value: primitives[cellIndex++]! }
+        emit(reader, { type: 'primitive', value: primitives[cellIndex++]! })
       }
     }
 
-    yield { type: 'endObject' }
+    emit(reader, { type: 'endObject' })
   }
 
-  yield* walkFieldGroup(fields)
+  emitFieldGroup(fields)
 }
 
 // #endregion
