@@ -67,6 +67,16 @@ describe('JavaScript-specific type normalization', () => {
   })
 
   describe('Map normalization', () => {
+    it('rejects unpaired surrogates in Map keys just like object keys', () => {
+      expect(() => encode(new Map([['bad\uD800', 1]]))).toThrow(/unpaired surrogate U\+D800/)
+      expect(() => encode(new Map([['\uDC00', 1]]))).toThrow(/unpaired surrogate U\+DC00/)
+    })
+
+    it('preserves paired surrogates in Map keys', () => {
+      const key = 'name\uD83D\uDE80'
+      expect(decode(encode(new Map([[key, 1]])))).toEqual({ [key]: 1 })
+    })
+
     it('converts Map to object', () => {
       const input = new Map([
         ['key1', 'value1'],
