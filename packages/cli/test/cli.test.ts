@@ -122,6 +122,25 @@ describe('toon CLI', () => {
       expect(stderr).toMatch(/Decoded .* → .*/)
     })
 
+    it.each(['input.toon', 'alias.json'])(
+      'preserves the input when decoding to %s',
+      async (output) => {
+        const source = 'name: Ada\n'
+        const directory = createDirectory({ 'input.toon': source })
+        if (output !== 'input.toon') {
+          await fsp.link(path.join(directory, 'input.toon'), path.join(directory, output))
+        }
+
+        const { stderr, exitCode } = await runCli(['input.toon', '--output', output], {
+          cwd: directory,
+        })
+
+        expect(await readOutput(directory, 'input.toon')).toBe(source)
+        expect(exitCode).toBe(1)
+        expect(stderr).toContain('Cannot stream decoded JSON to the input file')
+      },
+    )
+
     it('decodes TOON from stdin', async () => {
       const data = { items: ['a', 'b'], count: 2 }
       mockStdin(encode(data))
