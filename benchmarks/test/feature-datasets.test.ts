@@ -25,6 +25,19 @@ describe.each([
 })
 
 describe('ground truths', () => {
+  it('match the encoded GitHub repository fields', () => {
+    const { data } = findDataset(ACCURACY_DATASETS, 'github')
+    const header = encode(data).match(/^repositories\[\d+\]\{([^}]+)\}:/)![1]!
+    const fields = header.split(',')
+    const questions = generateQuestions().filter((question) => question.dataset === 'github')
+    const answer = (prefix: string) =>
+      questions.find((question) => question.prompt.startsWith(prefix))?.groundTruth
+
+    expect(answer('List the field names')).toBe(header)
+    expect(answer('What is the 7th field')).toBe(fields[6])
+    expect(answer('How many fields')).toBe(String(fields.length))
+  })
+
   it('derive from the keyed flags', () => {
     const flags = findDataset(ACCURACY_DATASETS, 'keyed').data.flags as Record<string, FeatureFlag>
     const questions = generateQuestions().filter((question) => question.dataset === 'keyed')
