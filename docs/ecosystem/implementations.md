@@ -51,6 +51,7 @@ Community members have created implementations in additional languages:
 | **R**                                                          | [toon](https://github.com/laresbernardo/toon)                                                  | –    | [@laresbernardo](https://github.com/laresbernardo)       |
 | **Ruby**                                                       | [toon-fu](https://github.com/hoblin/toon-fu)                                                   | 4.4  | [@hoblin](https://github.com/hoblin)                     |
 | **Scala**                                                      | [toon4s](https://github.com/com-vitthalmirji/toon4s)                                           | 3.0  | [@vim89](https://github.com/vim89)                       |
+| **Wolfram**                                                    | [TOON](https://github.com/zplus11/TOON)                                                        | 4.4  | [@zplus11](https://github.com/zplus11)                   |
 | **Zig**                                                        | [toon-zig](https://github.com/LatentEvals/toon-zig)                                            | 3.0  | [@montanaflynn](https://github.com/montanaflynn)         |
 
 ## Contributing an Implementation
